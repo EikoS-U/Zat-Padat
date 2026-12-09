@@ -1,0 +1,3765 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Molekul dan Zat Padat</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Three.js r128 -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <!-- Google Fonts: Plus Jakarta Sans & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-main: #F4EFE2;
+      --bg-panel: #FAF6EC;
+      --bg-panel-alt: #EFE8D6;
+      --border-warm: #D5CBB8;
+      --text-primary: #2D2922;
+      --text-secondary: #5C5446;
+      --accent-sage: #2E5A44;
+      --accent-terracotta: #B84A39;
+      --accent-slate: #355C7D;
+      --accent-gold: #A67C37;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background-color: var(--bg-main);
+      color: var(--text-primary);
+      overflow-x: hidden;
+    }
+
+    .font-mono-tech {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* Custom Scrollbar Hangat */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #EFE8D6;
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #C4B8A1;
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #A6987E;
+    }
+
+    /* Custom Range Slider */
+    input[type="range"] {
+      -webkit-appearance: none;
+      width: 100%;
+      height: 6px;
+      background: #DFD6C3;
+      border-radius: 999px;
+      outline: none;
+      border: 1px solid #C8BC9F;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: var(--accent-sage);
+      cursor: pointer;
+      border: 2px solid #FAF6EC;
+      box-shadow: 0 2px 5px rgba(45, 41, 34, 0.25);
+      transition: transform 0.15s ease, background-color 0.15s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+      background: var(--accent-terracotta);
+    }
+
+    /* Canvas Container Dark Studio Gradient (Kontras tinggi dengan objek 3D & 2D) */
+    #canvas-wrapper {
+      background: radial-gradient(circle at 50% 42%, #263034 0%, #182023 62%, #101618 100%);
+      position: relative;
+      overflow: hidden;
+      touch-action: none;
+    }
+
+    /* 3D Floating HTML Labels - Kontras Tinggi di atas kanvas studio gelap */
+    .label-3d {
+      position: absolute;
+      pointer-events: none;
+      transform: translate(-50%, -50%);
+      background: #FAF6EC;
+      border: 2px solid #2D2922;
+      color: #2D2922;
+      padding: 3px 9px;
+      border-radius: 7px;
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+      box-shadow: 0 4px 14px rgba(16, 22, 24, 0.55);
+      z-index: 15;
+    }
+    .label-3d-dot {
+      position: absolute;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      transform: translate(-50%, -50%);
+      border: 2px solid #FAF6EC;
+      box-shadow: 0 0 8px rgba(255, 255, 255, 0.7);
+      z-index: 14;
+      pointer-events: none;
+    }
+
+    /* Photo Widget Transition & Solid High-Contrast Card */
+    #photo-widget {
+      background-color: #FAF6EC !important;
+      z-index: 35 !important;
+      transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    #photo-widget-body {
+      background-color: #FAF6EC !important;
+    }
+
+    /* Layout Grid Desktop */
+    @media (min-width: 1024px) {
+      #app-shell {
+        height: 100vh;
+        display: grid;
+        grid-template-rows: auto 1fr auto;
+        overflow: hidden;
+      }
+      #workspace-grid {
+        display: grid;
+        grid-template-columns: 285px 1fr 330px;
+        min-height: 0;
+        overflow: hidden;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="app-shell" class="w-full min-h-screen flex flex-col bg-[#F4EFE2] text-[#2D2922]">
+
+    <!-- ==================== 1. BLOCK ATAS: HEADER & NAVIGASI MODUL ==================== -->
+    <header class="bg-[#FAF6EC] border-b border-[#D5CBB8] px-3 py-2 shadow-sm z-30">
+      <div class="flex flex-wrap items-center justify-between gap-2 pb-1.5 border-b border-[#E5DEC9]">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-lg bg-[#2E5A44] text-[#FAF6EC] flex items-center justify-center font-extrabold text-sm shadow-inner border border-[#1E3D2E]">
+            3D
+          </div>
+          <div>
+            <h1 class="text-sm sm:text-base font-extrabold tracking-tight text-[#2D2922] leading-tight">
+              Molekul dan Zat Padat
+            </h1>
+            <p class="text-[11px] text-[#5C5446] font-medium">
+              Visualisasi Kuantum, Ikatan Kimia &amp; Kristalografi Interaktif
+            </p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 text-[11px]">
+          <span id="view-mode-badge" class="px-2.5 py-1 rounded-full bg-[#EFE8D6] border border-[#D5CBB8] text-[#2E5A44] font-semibold">
+            Studio PBR 3D Interaktif
+          </span>
+        </div>
+      </div>
+
+      <!-- Baris Tab 7 Modul Utama -->
+      <nav id="module-tabs" class="flex items-center gap-1.5 overflow-x-auto py-1.5" aria-label="Modul Utama"></nav>
+
+      <!-- Baris Submenu Modul Aktif -->
+      <div id="submenu-bar" class="flex items-center gap-1.5 overflow-x-auto pt-1 pb-0.5 bg-[#EFE8D6]/70 px-2 rounded-lg border border-[#E0D6C1]"></div>
+    </header>
+
+    <!-- ==================== AREA TENGAH 3 KOLOM (KIRI - TENGAH - KANAN) ==================== -->
+    <main id="workspace-grid" class="flex-1 flex flex-col lg:grid gap-2 p-2">
+
+      <!-- ==================== 2. BLOCK KIRI: PANEL KONTROL SIMULASI ==================== -->
+      <aside class="bg-[#FAF6EC] border border-[#D5CBB8] rounded-xl p-3 flex flex-col justify-between overflow-y-auto shadow-sm order-2 lg:order-1">
+        <div>
+          <div class="flex items-center justify-between border-b border-[#E5DEC9] pb-2 mb-2.5">
+            <h2 class="text-xs font-extrabold uppercase tracking-wider text-[#2E5A44] flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-[#B84A39]"></span>
+              Panel Kontrol Proses
+            </h2>
+            <span id="control-badge" class="text-[10px] font-semibold px-2 py-0.5 rounded bg-[#EFE8D6] border border-[#D5CBB8] text-[#3E382E]">
+              Ikatan Molekul
+            </span>
+          </div>
+
+          <!-- Tombol Putar/Jeda & Reset -->
+          <div class="grid grid-cols-2 gap-2 mb-3">
+            <button id="btn-play-pause" class="px-3 py-1.5 rounded-lg bg-[#2E5A44] hover:bg-[#234735] text-[#FAF6EC] text-xs font-bold shadow-sm transition flex items-center justify-center gap-1.5 cursor-pointer">
+              <span id="play-icon">&#10074;&#10074;</span> <span id="play-text">Jeda</span>
+            </button>
+            <button id="btn-reset" class="px-3 py-1.5 rounded-lg bg-[#EFE8D6] hover:bg-[#E2D8C0] text-[#2D2922] border border-[#C8BC9F] text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer">
+              &#8634; Reset
+            </button>
+          </div>
+
+          <!-- Wadah Kontrol Spesifik Submenu -->
+          <div id="dynamic-controls" class="space-y-3 text-xs"></div>
+        </div>
+
+        <!-- Meteran Pembacaan Real-Time -->
+        <div class="mt-3 pt-2.5 border-t border-[#E5DEC9]">
+          <div class="text-[10px] font-bold uppercase tracking-wider text-[#5C5446] mb-1.5">
+            Pembacaan Fisis Real-Time
+          </div>
+          <div id="live-readout" class="bg-[#EFE8D6] border border-[#D5CBB8] rounded-lg p-2 font-mono-tech text-[11px] space-y-1 text-[#2D2922]"></div>
+        </div>
+      </aside>
+
+      <!-- ==================== 3. BLOCK TENGAH: KANVAS SIMULASI 3D HYPERREALISTIC & 2D HIDPI ==================== -->
+      <section id="canvas-wrapper" class="border border-[#3C474C] rounded-xl shadow-inner min-h-[420px] lg:min-h-0 order-1 lg:order-2 flex flex-col">
+        <!-- Kanvas WebGL Three.js -->
+        <div id="three-container" class="w-full h-full flex-1 relative"></div>
+
+        <!-- Kanvas Simulasi 2D Layar Penuh HiDPI (Khusus Modul 43.4 & 43.5/43.6) -->
+        <canvas id="full-2d-canvas" class="hidden absolute inset-0 w-full h-full z-12"></canvas>
+
+        <!-- Overlay SVG Garis Penunjuk Label & Container Teks Label -->
+        <svg id="label-lines-svg" class="absolute inset-0 w-full h-full pointer-events-none z-10"></svg>
+        <div id="labels-container" class="absolute inset-0 w-full h-full pointer-events-none overflow-hidden z-15"></div>
+
+        <!-- Sub-Overlay Grafik Interaktif 2D HiDPI (Untuk kurva U(r), Tangga Rotasi E_J, Vibrasi E_v, Spektrum, I-V) -->
+        <div id="overlay-chart-box" class="hidden absolute top-3 left-3 bg-[#FAF6EC]/96 border-2 border-[#C8BC9F] rounded-xl p-2.5 shadow-xl z-20 w-64 sm:w-72 backdrop-blur-sm">
+          <div class="flex items-center justify-between mb-1">
+            <span id="overlay-chart-title" class="text-[11px] font-extrabold text-[#2E5A44]">Grafik Kurva</span>
+            <span id="overlay-chart-sub" class="text-[10px] font-mono-tech text-[#B84A39] font-semibold">HiDPI</span>
+          </div>
+          <canvas id="mini-chart-canvas" class="w-full rounded border border-[#DCD1BC] bg-[#FAF6EC]"></canvas>
+        </div>
+
+        <!-- Kontrol Kamera Lengkap Pojok Kanan Atas (Hanya tampil pada mode 3D) -->
+        <div id="camera-controls-box" class="absolute top-3 right-3 flex flex-col gap-1.5 z-20">
+          <div class="flex items-center justify-end gap-1">
+            <button id="btn-zoom-in" title="Perbesar (Zoom In)" class="w-8 h-8 rounded-lg bg-[#FAF6EC]/95 hover:bg-[#EFE8D6] border border-[#C8BC9F] text-sm font-extrabold text-[#2D2922] shadow-md cursor-pointer transition flex items-center justify-center">
+              +
+            </button>
+            <button id="btn-zoom-out" title="Perkecil (Zoom Out)" class="w-8 h-8 rounded-lg bg-[#FAF6EC]/95 hover:bg-[#EFE8D6] border border-[#C8BC9F] text-sm font-extrabold text-[#2D2922] shadow-md cursor-pointer transition flex items-center justify-center">
+              &minus;
+            </button>
+            <button id="btn-auto-rotate" title="Aktif/Nonaktif Putar Otomatis" class="px-2.5 h-8 rounded-lg bg-[#FAF6EC]/95 hover:bg-[#EFE8D6] border border-[#C8BC9F] text-[11px] font-bold text-[#2D2922] shadow-md cursor-pointer transition">
+              &#8635; Putar: <span id="auto-rot-status" class="text-[#2E5A44]">ON</span>
+            </button>
+          </div>
+          <button id="btn-cam-reset" title="Atur Ulang Sudut Pandang & Posisi Kamera" class="px-2.5 py-1.5 rounded-lg bg-[#FAF6EC]/95 hover:bg-[#EFE8D6] border border-[#C8BC9F] text-[11px] font-bold text-[#2D2922] shadow-md cursor-pointer transition">
+            &#127909; Reset Kamera
+          </button>
+          <div class="bg-[#171D20]/85 border border-[#3C474C] rounded-lg px-2.5 py-1.5 text-[10px] text-[#E5DFCE] text-right shadow-md leading-relaxed">
+            Seret Kiri / 1 Jari: Putar 360&deg;<br/>
+            Gulir / Cubit / +&minus;: Perbesar<br/>
+            Seret Kanan / 2 Jari: Geser (Pan)
+          </div>
+        </div>
+
+        <!-- ==================== WIDGET FOTO ASLI (POJOK KIRI BAWAH - COLLAPSIBLE) ==================== -->
+        <div id="photo-widget" class="hidden absolute bottom-3 left-3 bg-[#FAF6EC] border-2 border-[#A67C37] rounded-xl shadow-2xl overflow-hidden max-w-[260px]" style="background-color: #FAF6EC; z-index: 35;">
+          <div class="flex items-center justify-between px-2.5 py-1.5 bg-[#EFE8D6] border-b border-[#D5CBB8]">
+            <div class="flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-[#2E5A44]"></span>
+              <span id="photo-widget-header" class="text-[11px] font-extrabold text-[#2D2922]">Wujud Nyata Makroskopis</span>
+            </div>
+            <button id="btn-toggle-photo" class="px-1.5 py-0.5 rounded bg-[#FAF6EC] hover:bg-[#DFD6C3] border border-[#C8BC9F] text-[10px] font-bold text-[#2D2922] cursor-pointer">
+              Minimize
+            </button>
+          </div>
+          <div id="photo-widget-body" class="p-2.5 bg-[#FAF6EC]" style="background-color: #FAF6EC;">
+            <div class="relative w-full h-28 rounded-lg overflow-hidden border border-[#C8BC9F] bg-[#232B2E]">
+              <img id="real-object-img" src="" alt="Foto Asli Objek" referrerpolicy="no-referrer" class="w-full h-full object-cover" />
+            </div>
+            <p id="real-object-caption" class="text-[11px] leading-snug text-[#2D2922] mt-2 font-semibold"></p>
+            <p id="real-object-credit" class="text-[10px] text-[#5C5446] mt-1 italic"></p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== 4. BLOCK KANAN: PENJELASAN KONSEP DINAMIS ==================== -->
+      <aside class="bg-[#FAF6EC] border border-[#D5CBB8] rounded-xl p-3 flex flex-col gap-2.5 overflow-y-auto shadow-sm order-3">
+        <div class="border-b border-[#E5DEC9] pb-2">
+          <span id="concept-tag" class="inline-block text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-[#2E5A44]/15 text-[#2E5A44] mb-1">
+            Energi Potensial Antaratom
+          </span>
+          <h2 id="concept-title" class="text-sm font-extrabold text-[#2D2922] leading-snug">
+            Judul Konsep
+          </h2>
+        </div>
+
+        <!-- Blok Dinamis yang Berubah Mengikuti Kontrol Panel Kiri -->
+        <div class="bg-[#EFE8D6] border-l-4 border-[#B84A39] rounded-r-lg p-2.5 shadow-sm">
+          <div class="text-[10px] font-extrabold uppercase tracking-wider text-[#B84A39] mb-1 flex items-center gap-1">
+            &#9889; Analisis Proses Terkini (Respons Kontrol)
+          </div>
+          <p id="dynamic-process-text" class="text-xs leading-relaxed text-[#2D2922] font-medium">
+            Ubah parameter di panel kiri untuk mengamati perubahan fisis secara langsung.
+          </p>
+        </div>
+
+        <!-- Penjelasan Teori Mendalam -->
+        <div class="space-y-2 text-xs leading-relaxed text-[#3E382E]" id="concept-explanation"></div>
+
+        <!-- Catatan Pencegahan Miskonsepsi -->
+        <div class="mt-auto bg-[#355C7D]/10 border border-[#355C7D]/30 rounded-lg p-2.5">
+          <div class="text-[10px] font-extrabold uppercase tracking-wider text-[#355C7D] mb-0.5">
+            &#128161; Catatan Penting &amp; Konsep Kunci
+          </div>
+          <p id="concept-pitfall" class="text-[11px] leading-snug text-[#2D2922]"></p>
+        </div>
+      </aside>
+    </main>
+
+    <!-- ==================== 5. BLOCK BAWAH HORIZONTAL: RUMUS, DATA REFERENSI & IDENTITAS ==================== -->
+    <footer class="bg-[#EFE8D6] border-t border-[#D5CBB8] px-3 py-1.5 z-30">
+      <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] pb-1 border-b border-[#DCD1BC]">
+        <div class="flex items-center gap-2 bg-[#FAF6EC] px-2.5 py-1 rounded-lg border border-[#D5CBB8]">
+          <span class="font-bold text-[#2E5A44]">Persamaan Utama:</span>
+          <span id="bottom-formula" class="font-mono-tech font-semibold text-[#2D2922]">U(r) = -A/r^n + B/r^m</span>
+        </div>
+
+        <div class="hidden xl:flex items-center gap-3 text-[#4F473B] font-mono-tech text-[10px]">
+          <span>h = 6,626&times;10<sup>-34</sup> J&middot;s</span>
+          <span>&hbar; = 1,055&times;10<sup>-34</sup> J&middot;s</span>
+          <span>k<sub>B</sub> = 8,617&times;10<sup>-5</sup> eV/K</span>
+          <span>1 eV = 1,602&times;10<sup>-19</sup> J</span>
+        </div>
+
+        <div class="flex items-center gap-1.5 overflow-x-auto">
+          <span class="font-bold text-[#A67C37] whitespace-nowrap">Data Fisis:</span>
+          <span id="bottom-reference" class="text-[#3E382E] whitespace-nowrap">
+            NaCl: r<sub>0</sub> = 0,24 nm, E<sub>dis</sub> = 4,2 eV, &alpha; = 1,7476 | Intan: E<sub>koh</sub> = 7,37 eV | Cu: E<sub>F</sub> = 7,05 eV | Si: E<sub>g</sub> = 1,14 eV (300 K)
+          </span>
+        </div>
+      </div>
+
+      <div class="pt-1 text-center">
+        <p class="text-[11px] font-semibold tracking-wide" style="color: rgba(138, 65, 58, 0.85);">
+          Simulasi Interaktif 3D: Molekul dan Zat Padat - Eko - Pendidikan Fisika
+        </p>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    // =========================================================================
+    // DATA KURIKULUM LENGKAP: MOLEKUL DAN ZAT PADAT
+    // =========================================================================
+    const MODULES_DATA = [
+      {
+        id: 'mod_ikatan_molekul',
+        title: 'Ikatan Molekul',
+        badge: 'Ikatan Molekul',
+        submenus: [
+          {
+            id: '43.1A',
+            name: 'Kurva Potensial U(r)',
+            mode2D: false,
+            tag: 'Energi Potensial Antaratom',
+            title: 'Fungsi Energi Potensial & Kesetimbangan Molekul',
+            formula: 'U(r) = -A/r^n + B/r^m  (Potensial Lennard-Jones)',
+            reference: 'r = r₀ → Gaya total F = -dU/dr = 0 | Energi ikat = |U(r₀)|',
+            photo: null,
+            hasChart: true,
+            chartHeight: 132,
+            chartTitle: 'Grafik U(r) vs Jarak r',
+            explanation: `
+              <p>Mekanisme ikatan pada molekul berasal dari <strong>gaya listrik konservatif</strong> antaratom. Molekul stabil terbentuk pada jarak pisah antarinti <strong>r<sub>0</sub></strong> ketika fungsi energi potensial total <em>U(r)</em> mencapai nilai minimum.</p>
+              <ul class="list-disc pl-4 space-y-1">
+                <li><strong>Suku Tarik (-A/r<sup>n</sup>):</strong> Dominan pada jarak menengah-jauh, menarik kedua atom agar saling berikatan.</li>
+                <li><strong>Suku Tolak (+B/r<sup>m</sup>):</strong> Dominan pada jarak sangat dekat akibat tumpang tindih kulit elektron dan <strong>Prinsip Larangan Pauli</strong>.</li>
+              </ul>
+            `,
+            pitfall: 'Pada titik kesetimbangan r = r₀, gaya tarik dan gaya tolak tepat saling meniadakan (kemiringan kurva dU/dr = 0), bukan berarti tidak ada gaya yang bekerja.'
+          },
+          {
+            id: '43.1B',
+            name: 'Ikatan Ionik (NaCl)',
+            mode2D: false,
+            tag: 'Transfer Elektron & Gaya Coulomb',
+            title: 'Pembentukan Ikatan Ionik Natrium Klorida (NaCl)',
+            formula: 'ΔE_ion = E_ionisasi(Na) - E_afinitas(Cl) = 5,1 eV - 3,6 eV = +1,5 eV',
+            reference: 'NaCl: r₀ = 0,24 nm | Energi disosiasi = 4,2 eV | Minimum U = -4,2 eV',
+            photo: {
+              title: 'Kristal Garam Batu (Halite / NaCl)',
+              url: 'https://commons.wikimedia.org/wiki/Special:FilePath/Halite-43374.jpg?width=640',
+              fallback: 'https://commons.wikimedia.org/wiki/Special:FilePath/Halite_crystal.jpg?width=640',
+              caption: 'Foto asli mineral Halite (NaCl) dengan belahan kubik akibat ikatan ionik Na⁺ dan Cl⁻.',
+              credit: 'Sumber: Wikimedia Commons (CC BY-SA)'
+            },
+            hasChart: true,
+            chartHeight: 132,
+            chartTitle: 'Energi Total Na⁺ + Cl⁻ (eV)',
+            explanation: `
+              <p><strong>Ikatan ionik</strong> terjadi ketika elektron kulit terluar ditransfer dari satu atom ke atom lain, menghasilkan gaya tarik Coulomb antara ion bermuatan berlawanan.</p>
+              <p>Pada <strong>NaCl</strong>: atom Natrium membutuhkan <strong>5,1 eV</strong> untuk melepaskan elektron 3s menjadi ion <strong>Na⁺</strong>, sementara atom Klorin melepaskan <strong>3,6 eV</strong> saat menjadi ion <strong>Cl⁻</strong>. Pada jarak kesetimbangan <strong>r<sub>0</sub> = 0,24 nm</strong>, energi total mencapai minimum <strong>-4,2 eV</strong>.</p>
+            `,
+            pitfall: 'Dalam wujud padat pada suhu kamar, NaCl membentuk kisi kristal raksasa ion Na⁺ dan Cl⁻, bukan pasangan molekul tunggal terisolasi.'
+          },
+          {
+            id: '43.1C',
+            name: 'Ikatan Kovalen (H₂)',
+            mode2D: false,
+            tag: 'Tumpang Tindih Fungsi Gelombang',
+            title: 'Ikatan Kovalen & Distribusi Elektron Bersama (H₂)',
+            formula: 'ψ_gabungan(r) = ψ₁(r) + ψ₂(r)  |  Spin antiparalel (↑↓)',
+            reference: 'Molekul diatomik kovalen: H₂, F₂, CO | H₃ tidak stabil (Prinsip Pauli)',
+            photo: null,
+            hasChart: false,
+            explanation: `
+              <p><strong>Ikatan kovalen</strong> terbentuk ketika dua atom berbagi pasangan elektron bersama. Fungsi gelombang keadaan dasar 1s kedua atom Hidrogen (<em>&psi;<sub>1</sub></em> dan <em>&psi;<sub>2</sub></em>) bertumpang tindih membentuk <strong>&psi;<sub>1</sub>(r) + &psi;<sub>2</sub>(r)</strong>.</p>
+              <p>Rapat probabilitas |&psi;|² memusat tinggi di daerah <strong>di antara kedua inti proton</strong>, menarik kedua inti positif sekaligus sehingga mengikat atom menjadi molekul H₂.</p>
+            `,
+            pitfall: 'Sesuai Prinsip Larangan Pauli, kedua elektron dalam keadaan dasar H₂ wajib memiliki spin antiparalel (↑↓).'
+          },
+          {
+            id: '43.1D',
+            name: 'Van der Waals & Ikatan Hidrogen',
+            mode2D: false,
+            tag: 'Gaya Antarmolekul',
+            title: 'Ikatan Van der Waals & Ikatan Hidrogen pada Es (H₂O)',
+            formula: 'E_ikatan_hidrogen ≈ 0,1 eV (Es mencair pada 0 °C / 273 K)',
+            reference: '3 Jenis Van der Waals: Dipol-dipol, Dipol terinduksi, Dispersi London',
+            photo: {
+              title: 'Kristal Es Alami (Ikatan Hidrogen H₂O)',
+              url: 'https://commons.wikimedia.org/wiki/Special:FilePath/Ice_crystals_20041223.jpg?width=640',
+              fallback: 'https://commons.wikimedia.org/wiki/Special:FilePath/Ice_crystals.jpg?width=640',
+              caption: 'Foto asli kristal es yang terbentuk akibat jaringan ikatan hidrogen tetrahedral antarmolekul H₂O.',
+              credit: 'Sumber: Wikimedia Commons (Public Domain)'
+            },
+            hasChart: false,
+            explanation: `
+              <p>Terdapat dua gaya tarik lemah <strong>antarmolekul</strong>:</p>
+              <ul class="list-disc pl-4 space-y-1">
+                <li><strong>Ikatan Hidrogen:</strong> Pada molekul H₂O, elektron tertarik ke atom Oksigen sehingga proton Hidrogen bermuatan parsial positif (&delta;⁺) menarik ujung negatif Oksigen (&delta;⁻) molekul tetangga membentuk kisi kristal es terbuka.</li>
+                <li><strong>Ikatan Van der Waals:</strong> Tarik-menarik elektrostatik lemah antar molekul netral akibat interaksi dipol permanen, dipol terinduksi, atau fluktuasi dipol sesaat (dispersi).</li>
+              </ul>
+            `,
+            pitfall: 'Ikatan di dalam satu molekul H₂O adalah ikatan kovalen kuat, sedangkan ikatan antar molekul H₂O yang berbeda adalah ikatan hidrogen lemah (~0,1 eV).'
+          }
+        ]
+      },
+      {
+        id: 'mod_spektrum',
+        title: 'Spektrum Molekul',
+        badge: 'Spektrum',
+        submenus: [
+          {
+            id: '43.2A',
+            name: 'Rotasi Terkuantisasi (J)',
+            mode2D: false,
+            tag: 'Gerak Rotasi Molekul Diatomik',
+            title: 'Tingkat Energi Rotasi Molekul & Transisi Gelombang Mikro',
+            formula: 'E_rot = (ℏ² / 2I) J(J + 1)  |  L = √[J(J+1)] ℏ  |  ΔJ = ±1',
+            reference: 'CO: I = 1,46×10⁻⁴⁶ kg·m², r = 0,113 nm, f(0→1) = 1,15×10¹¹ Hz (Mikro)',
+            photo: null,
+            hasChart: true,
+            chartHeight: 215,
+            chartTitle: 'Tangga Energi Rotasi E_J',
+            explanation: `
+              <p>Molekul diatomik yang berotasi mengelilingi pusat massanya (CM) memiliki momen inersia <strong>I = &mu;r²</strong>, dengan massa tereduksi <strong>&mu; = m₁m₂/(m₁+m₂)</strong>.</p>
+              <p>Energi rotasi terkuantisasi menurut <strong>E<sub>J</sub> = E₁ J(J + 1)</strong> dengan <strong>E₁ = &hbar;²/(2I)</strong> dan bilangan kuantum <strong>J = 0, 1, 2, ...</strong> Penyerapan foton daerah <strong>gelombang mikro</strong> mengikuti aturan seleksi <strong>&Delta;J = &plusmn;1</strong>.</p>
+            `,
+            pitfall: 'Jarak antar tingkat energi rotasi semakin melebar untuk J yang lebih tinggi (0, 2E₁, 6E₁, 12E₁, 20E₁), sehingga garis spektrum rotasi memiliki jarak frekuensi yang teratur.'
+          },
+          {
+            id: '43.2B',
+            name: 'Vibrasi Harmonik (v)',
+            mode2D: false,
+            tag: 'Osilator Harmonik Kuantum',
+            title: 'Gerak Vibrasi Molekul & Transisi Inframerah',
+            formula: 'E_vib = (v + 1/2) hf  |  f = (1/2π)√(k/μ)  |  Δv = ±1',
+            reference: 'CO: k = 1,85×10³ N/m | f = 6,42×10¹³ Hz (Inframerah) | A(v=0) = 0,00479 nm',
+            photo: null,
+            hasChart: true,
+            chartHeight: 165,
+            chartTitle: 'Tingkat Energi Vibrasi E_v',
+            explanation: `
+              <p>Ikatan antaratom berosilasi menyerupai <strong>pegas efektif</strong> dengan konstanta gaya <em>k</em>. Energi vibrasi terkuantisasi seragam menurut <strong>E<sub>vib</sub> = (v + &frac12;)hf</strong> dengan bilangan kuantum vibrasi <strong>v = 0, 1, 2, ...</strong></p>
+              <p>Pada keadaan dasar (v = 0), molekul tetap memiliki energi titik nol sebesar <strong>&frac12;hf</strong>. Transisi vibrasi (&Delta;v = &plusmn;1) dipicu oleh foton <strong>inframerah (IR)</strong>.</p>
+            `,
+            pitfall: 'Pada suhu kamar (300 K), energi termal k_B T ≈ 0,025 eV jauh lebih kecil dari jarak antar tingkat vibrasi, sehingga hampir seluruh molekul berada di v = 0.'
+          },
+          {
+            id: '43.2C',
+            name: 'Spektrum Vib-Rot & Efek Rumah Kaca',
+            mode2D: false,
+            tag: 'Spektroskopi & Gas CO₂',
+            title: 'Spektrum Vibrasi-Rotasi & Penyerapan Inframerah CO₂',
+            formula: 'ΔE = hf + (ℏ²/I)(J+1) [Cabang R]  |  ΔE = hf - (ℏ²/I)J [Cabang P]',
+            reference: 'Intensitas I ∝ (2J + 1) exp[-ℏ²J(J+1)/(2I k_B T)] | Puncak sentral terlarang',
+            photo: null,
+            hasChart: true,
+            chartHeight: 145,
+            chartTitle: 'Spektrum Absorpsi (Cabang P & R)',
+            explanation: `
+              <p>Ketika molekul menyerap foton inframerah sehingga <strong>v naik 1 tingkat (&Delta;v = +1)</strong>, bilangan kuantum rotasi J berubah sebesar <strong>&Delta;J = +1</strong> (cabang R) atau <strong>&Delta;J = -1</strong> (cabang P). Transisi &Delta;J = 0 terlarang sehingga terdapat celah di tengah spektrum.</p>
+              <p><strong>Efek Rumah Kaca:</strong> Radiasi inframerah termal dari permukaan Bumi diserap kuat oleh mode vibrasi-rotasi molekul gas CO₂ di atmosfer sehingga menahan bahang Bumi.</p>
+            `,
+            pitfall: 'Pada J besar, peregangan sentrifugal memperbesar jarak ikatan r dan momen inersia I sehingga garis spektrum frekuensi tinggi sedikit merapat.'
+          }
+        ]
+      },
+      {
+        id: 'mod_ikatan_padat',
+        title: 'Ikatan Zat Padat',
+        badge: 'Kristal',
+        submenus: [
+          {
+            id: '43.3A',
+            name: 'Kristal Ionik (Kisi NaCl)',
+            mode2D: false,
+            tag: 'Padatan Kristalin Ionik',
+            title: 'Struktur Kisi Kristal NaCl & Konstanta Madelung',
+            formula: 'U_total = -α k_e (e² / r) + B / r^m  |  α_NaCl = 1,7476',
+            reference: 'NaCl: U₀ = -7,84 eV/pasang ion | Energi kohesif atomik = 6,32 eV | Titik leleh 801 °C',
+            photo: {
+              title: 'Kristal Kubik Garam NaCl (Halite)',
+              url: 'https://commons.wikimedia.org/wiki/Special:FilePath/Halite-43374.jpg?width=640',
+              fallback: 'https://commons.wikimedia.org/wiki/Special:FilePath/Halite_crystal.jpg?width=640',
+              caption: 'Foto asli kristal kubik NaCl. Geometri kubus mikroskopis kisi ionik tercermin langsung pada bentuk kristal.',
+              credit: 'Sumber: Wikimedia Commons (CC BY-SA)'
+            },
+            hasChart: false,
+            explanation: `
+              <p>Dalam kisi kristal <strong>NaCl</strong>, setiap ion Na⁺ dikelilingi oleh <strong>6 ion tetangga terdekat Cl⁻</strong> pada jarak <em>r</em> (gaya tarik), <strong>12 ion tetangga kedua Na⁺</strong> pada jarak &radic;2<em>r</em> (gaya tolak), dan seterusnya.</p>
+              <p>Seluruh interaksi elektrostatik kisi dirangkum dalam <strong>Konstanta Madelung (&alpha; = 1,7476)</strong>. Kristal ionik keras, bertitik leleh tinggi (801 °C), transparan terhadap cahaya tampak, dan isolator listrik.</p>
+            `,
+            pitfall: 'Energi kohesif ionik (-7,84 eV) diukur relatif terhadap ion-ion terpisah, sedangkan energi kohesif atomik (-6,32 eV) relatif terhadap atom netral.'
+          },
+          {
+            id: '43.3B',
+            name: 'Padatan Kovalen (Intan, Grafit, C₆₀)',
+            mode2D: false,
+            tag: 'Alotrop Karbon & Kisi Kovalen',
+            title: 'Struktur Tetrahedral Intan, Lapisan Grafit & Buckminsterfullerene',
+            formula: 'Sudut ikatan tetrahedral Intan = 109,5°  |  E_kohesif(Intan) = 7,37 eV',
+            reference: 'Energi Kohesif: C (Intan) 7,37 eV | Si 4,63 eV | Ge 3,85 eV | SiC 6,15 eV | CuCl 9,24 eV',
+            photo: {
+              title: 'Kristal Intan Mentah (Karbon Tetrahedral)',
+              url: 'https://commons.wikimedia.org/wiki/Special:FilePath/Rough_diamond.jpg?width=640',
+              fallback: 'https://commons.wikimedia.org/wiki/Special:FilePath/Brillant.jpg?width=640',
+              caption: 'Foto asli kristal intan alami (karbon murni kisi kovalen tetrahedral bersudut 109,5°).',
+              credit: 'Sumber: Wikimedia Commons (CC BY-SA)'
+            },
+            hasChart: false,
+            explanation: `
+              <p>Atom Karbon (1s²2s²2p²) membentuk 4 ikatan kovalen kuat dalam tiga alotrop utama:</p>
+              <ul class="list-disc pl-4 space-y-1">
+                <li><strong>Intan (Diamond):</strong> Geometri <strong>tetrahedral</strong> bersudut tepat <strong>109,5°</strong>. Sangat keras, isolator listrik, titik leleh ~4000 K.</li>
+                <li><strong>Grafit:</strong> Lapisan datar heksagonal bersudut 120° dengan gaya antarlapisan lemah sehingga mudah bergeser.</li>
+                <li><strong>Buckminsterfullerene (C₆₀):</strong> 60 atom karbon membentuk sangkar bola geodesik berongga berukuran nanometer.</li>
+              </ul>
+            `,
+            pitfall: 'Intan dan grafit tersusun dari unsur karbon murni yang sama; perbedaan sifat fisis ekstremnya murni berasal dari geometri ikatan kovalen.'
+          },
+          {
+            id: '43.3C',
+            name: 'Padatan Logam & Lautan Elektron',
+            mode2D: false,
+            tag: 'Ikatan Logam & Sifat Mekanik',
+            title: 'Model Lautan Elektron Bebas & Keuletan Logam',
+            formula: 'E_kohesif(Logam) ≈ 1 – 3 eV/atom (Ikatan non-direksional)',
+            reference: 'Sifat logam: Kilap permukaan, konduktivitas tinggi, lentur saat diberi tegangan geser',
+            photo: {
+              title: 'Kristal Logam Tembaga Alami (Cu)',
+              url: 'https://commons.wikimedia.org/wiki/Special:FilePath/Native_Copper_(mineral).jpg?width=640',
+              fallback: 'https://commons.wikimedia.org/wiki/Special:FilePath/Copper_crystals.jpg?width=640',
+              caption: 'Foto asli logam tembaga alami dengan kilap metalik khas akibat pantulan lautan elektron bebas.',
+              credit: 'Sumber: Wikimedia Commons (CC BY-SA)'
+            },
+            hasChart: false,
+            explanation: `
+              <p>Dalam <strong>padatan logam</strong>, elektron valensi terlepas dari atom induk dan bergerak bebas sebagai <strong>"lautan elektron"</strong> yang mengikat kisi ion positif secara <strong>non-direksional</strong>.</p>
+              <p>Karena ikatan tidak kaku pada arah tertentu, bidang-bidang ion logam dapat bergeser saat diberi tegangan geser tanpa memutus ikatan (bersifat ulet/<em>ductile</em>).</p>
+            `,
+            pitfall: 'Kilap permukaan logam terjadi karena elektron bebas menyerap dan memancarkan kembali gelombang cahaya tampak di permukaan.'
+          },
+          {
+            id: '43.3D',
+            name: 'Difraksi Sinar-X (Hukum Bragg)',
+            mode2D: false,
+            tag: 'Kristalografi Sinar-X & Interferensi Konstruktif',
+            title: 'Difraksi Sinar-X pada Bidang Kristal & Hukum Bragg',
+            formula: '2 d sin θ = n λ  (n = 1, 2, 3, ...)  |  Δs = 2 d sin θ',
+            reference: 'Kisi NaCl: d = 0,282 nm | Sinar-X Cu Kα: λ = 0,154 nm | Orde difraksi n = 1, 2, 3',
+            photo: null,
+            hasChart: true,
+            chartHeight: 135,
+            chartTitle: 'Intensitas Difraksi I vs Sudut θ',
+            explanation: `
+              <p>Karena jarak antaratom dalam kristal (<em>d ~ 0,1–0,3 nm</em>) seorde dengan panjang gelombang <strong>sinar-X (&lambda;)</strong>, bidang-bidang atom sejajar pada kristal berfungsi sebagai kisi difraksi tiga dimensi.</p>
+              <p>Berkas sinar-X yang dipantulkan oleh bidang atom kedua menempuh <strong>selisih lintasan ekstra &Delta;s = 2d sin &theta;</strong> dibandingkan berkas pada bidang teratas. Puncak interferensi konstruktif yang tajam teramati di detektor apabila selisih lintasan ini tepat merupakan kelipatan bulat panjang gelombang: <strong>2d sin &theta; = n&lambda;</strong>.</p>
+            `,
+            pitfall: 'Dalam Hukum Bragg, sudut θ diukur antara berkas sinar-X datang dengan bidang permukaan atom kristal (sudut meluncur/glancing angle), bukan terhadap garis normal bidang seperti pada hukum pemantulan optik biasa.'
+          }
+        ]
+      },
+      {
+        id: 'mod_elektron_bebas',
+        title: 'Elektron Bebas Logam',
+        badge: 'Kuantum',
+        submenus: [
+          {
+            id: '43.4A',
+            name: 'Distribusi Fermi-Dirac f(E)',
+            mode2D: true,
+            tag: 'Statistik Kuantum Elektron (Diagram 2D)',
+            title: 'Fungsi Distribusi Fermi-Dirac f(E), Rapat Keadaan g(E) & Energi Fermi',
+            formula: 'f(E) = 1 / [ exp((E - E_F)/(k_B T)) + 1 ]  |  n(E) = g(E) f(E)  |  E_avg(0 K) = (3/5) E_F',
+            reference: 'Energi Fermi E_F: K = 2,12 eV | Na = 3,23 eV | Li = 4,72 eV | Ag = 5,48 eV | Au = 5,53 eV | Cu = 7,05 eV',
+            photo: null,
+            hasChart: false,
+            explanation: `
+              <p>Elektron mematuhi <strong>Prinsip Larangan Pauli</strong>. Probabilitas keadaan berenergi <em>E</em> terisi elektron diberikan oleh <strong>fungsi distribusi Fermi-Dirac f(E)</strong>, sedangkan kerapatan elektron terisi per satuan energi adalah <strong>n(E) = g(E) f(E)</strong>.</p>
+              <ul class="list-disc pl-4 space-y-1">
+                <li><strong>Pada T = 0 K:</strong> Seluruh tingkat di bawah <strong>Energi Fermi (E<sub>F</sub>)</strong> terisi penuh (<em>f = 1</em>), di atasnya kosong (<em>f = 0</em>).</li>
+                <li><strong>Pada T &gt; 0 K:</strong> Sebagian elektron di sekitar <em>E<sub>F</sub></em> tereksitasi secara termal ke keadaan di atas <em>E<sub>F</sub></em>, dan tepat di <em>E = E<sub>F</sub></em> nilai <strong>f(E<sub>F</sub>) = 0,50</strong>.</li>
+              </ul>
+            `,
+            pitfall: 'Pada suhu kamar (300 K), k_B T ≈ 0,025 eV jauh lebih kecil dari E_F (2–7 eV), sehingga hanya elektron di pita tipis sekitar E_F yang berperan dalam hantaran listrik.'
+          },
+          {
+            id: '43.4B',
+            name: 'Kuadran Kuantum & Rapat Keadaan g(E)',
+            mode2D: true,
+            tag: 'Ruang Bilangan Kuantum (Diagram 2D)',
+            title: 'Keadaan Kuantum (nₓ, nᵧ) & Kurva Rapat Keadaan g(E) ∝ √E',
+            formula: 'E = (ℏ²π² / 2m_e L²)(n_x² + n_y² + n_z²)  |  g(E) = (8√2 π m_e^(3/2) / h³) E^(1/2)',
+            reference: 'Jari-jari Fermi n_F = √(E_F / E₀) | Rapat keadaan g(E) bertambah sebanding dengan √E',
+            photo: null,
+            hasChart: false,
+            explanation: `
+              <p>Elektron bebas dalam logam terkurung pada tingkat-tingkat energi diskrit yang dicirikan oleh bilangan kuantum bulat positif <strong>(n<sub>x</sub>, n<sub>y</sub>, n<sub>z</sub>)</strong>.</p>
+              <p>Keadaan dengan energi sama terletak pada kulit bola berjari-jari <em>n</em> dan ketebalan <em>dn</em>. Dengan 2 arah spin elektron per titik keadaan, jumlah keadaan per satuan energi <strong>g(E)</strong> meningkat sebanding dengan <strong>&radic;E</strong>.</p>
+            `,
+            pitfall: 'Sumbu (n_x, n_y) adalah ruang abstrak bilangan kuantum untuk mencacah tingkat energi, bukan koordinat posisi ruang fisik di dalam logam.'
+          }
+        ]
+      },
+      {
+        id: 'mod_pita_energi',
+        title: 'Pita Energi',
+        badge: 'Pita Energi',
+        submenus: [
+          {
+            id: '43.5A',
+            name: 'Pembentukan Pita (N Atom)',
+            mode2D: true,
+            tag: 'Teori Pita Zat Padat (Diagram 2D)',
+            title: 'Pemisahan Tingkat Energi Menjadi Pita Kontinu vs Jarak Antaratom',
+            formula: 'Kapasitas tiap pita = 2(2l + 1)N elektron  |  Pita Terlarang (Energy Gap E_g)',
+            reference: 'Pita 1s & 2s menampung 2N elektron (l=0) | Pita 2p menampung 6N elektron (l=1) | r₀ ≈ 0,37 nm (Na)',
+            photo: null,
+            hasChart: false,
+            explanation: `
+              <p>Ketika <strong>N atom</strong> saling didekatkan hingga jarak pisah antarinti <em>r</em> mengecil, tumpang tindih fungsi gelombang membelah setiap tingkat energi atomik (<em>1s, 2s, 2p, 3s, 3p</em>) menjadi <strong>N sub-tingkat rapat</strong>.</p>
+              <p>Untuk <em>N ~ 10²³</em> atom pada jarak kesetimbangan kristal <strong>r<sub>0</sub></strong>, sub-tingkat tersebut membentuk <strong>pita energi kontinu</strong> yang dipisahkan oleh <strong>celah energi terlarang (energy gap)</strong>.</p>
+            `,
+            pitfall: 'Pada logam Natrium di jarak kesetimbangan r₀, pita 3s (berisi N elektron dari kapasitas 2N) bertumpang tindih langsung dengan pita 3p yang kosong.'
+          },
+          {
+            id: '43.5B',
+            name: 'Logam vs Isolator vs Semikonduktor',
+            mode2D: true,
+            tag: 'Konduksi Listrik & Celah Energi (Diagram 2D)',
+            title: 'Struktur Pita Valensi, Celah Energi E_g & Pita Konduksi',
+            formula: 'Isolator: E_g ≈ 5–8 eV  |  Semikonduktor: E_g ≈ 0,7–1,5 eV  |  k_B T(300 K) ≈ 0,025 eV',
+            reference: 'Celah Energi (300 K): Ge = 0,67 eV | Si = 1,14 eV | GaAs = 1,42 eV | ZnS = 3,6 eV',
+            photo: null,
+            hasChart: false,
+            explanation: `
+              <p>Sifat kelistrikan bahan ditentukan oleh pengisian elektron pada pita valensi, pita konduksi, serta lebar <strong>celah energi (E<sub>g</sub>)</strong>:</p>
+              <ul class="list-disc pl-4 space-y-1">
+                <li><strong>Logam:</strong> Pita terisi sebagian atau bertumpang tindih; elektron bebas mengalir saat medan listrik <strong>E</strong> diterapkan.</li>
+                <li><strong>Isolator:</strong> Pita valensi penuh dan terpisah dari pita konduksi oleh celah lebar (<em>E<sub>g</sub> &gt; 5 eV</em>).</li>
+                <li><strong>Semikonduktor:</strong> Celah energi sempit (<em>Si: 1,14 eV</em>). Suhu <em>T &gt; 0 K</em> mengeksitasi elektron ke pita konduksi dan meninggalkan <strong>lubang (hole) bermuatan +e</strong> di pita valensi.</li>
+              </ul>
+            `,
+            pitfall: 'Saat suhu naik, hambatan logam meningkat karena getaran kisi, sedangkan konduktivitas semikonduktor justru meningkat pesat karena jumlah pasangan elektron-hole bertambah.'
+          },
+          {
+            id: '43.5C',
+            name: 'Semikonduktor Tipe-n & Tipe-p',
+            mode2D: false,
+            tag: 'Doping Semikonduktor Ekstrinsik',
+            title: 'Kisi Silikon Terdoping Donor (Tipe-n) & Akseptor (Tipe-p)',
+            formula: 'Energi ionisasi donor E_d ≈ 0,05 eV  |  Energi akseptor E_a ≈ 0,05 eV',
+            reference: 'Tipe-n: Si + Arsenik (Valensi 5) | Tipe-p: Si + Indium/Aluminium (Valensi 3)',
+            photo: {
+              title: 'Kristal Tunggal Silikon (Si)',
+              url: 'https://commons.wikimedia.org/wiki/Special:FilePath/Monocrystalline_silicon_for_manufacturing_wafers.jpg?width=640',
+              fallback: 'https://commons.wikimedia.org/wiki/Special:FilePath/Silicon_wafer.jpg?width=640',
+              caption: 'Foto asli ingot kristal tunggal Silikon (Si) murni sebagai bahan dasar semikonduktor tipe-n dan tipe-p.',
+              credit: 'Sumber: Wikimedia Commons (CC BY-SA)'
+            },
+            hasChart: false,
+            explanation: `
+              <p><strong>Doping</strong> menyisipkan atom pengotor terkendali ke dalam kisi kristal Silikon (valensi 4):</p>
+              <ul class="list-disc pl-4 space-y-1">
+                <li><strong>Tipe-n (Donor Valensi 5, misal Arsenik):</strong> 1 elektron ekstra menempati tingkat donor <strong>E<sub>d</sub></strong> tepat di bawah pita konduksi (~0,05 eV) dan mudah terlepas sebagai elektron konduksi.</li>
+                <li><strong>Tipe-p (Akseptor Valensi 3, misal Indium):</strong> Kekurangan 1 elektron menciptakan <strong>hole (+e)</strong> pada tingkat akseptor <strong>E<sub>a</sub></strong> tepat di atas pita valensi.</li>
+              </ul>
+            `,
+            pitfall: 'Kristal semikonduktor tipe-n maupun tipe-p tetap netral secara listrik secara keseluruhan karena jumlah total proton sama dengan jumlah total elektron.'
+          }
+        ]
+      },
+      {
+        id: 'mod_semikonduktor',
+        title: 'Piranti Semikonduktor',
+        badge: 'Semikonduktor',
+        submenus: [
+          {
+            id: '43.7A',
+            name: 'Dioda Sambungan p-n',
+            mode2D: false,
+            tag: 'Penyearah Arus Satu Arah',
+            title: 'Sambungan p-n, Daerah Pengosongan & Kurva Karakteristik I-ΔV',
+            formula: 'I = I₀ [ exp(e ΔV / k_B T) - 1 ]  |  E_internal ≈ 10⁴ – 10⁶ V/cm',
+            reference: 'Forward Bias (+ ke p, - ke n): Arus besar | Reverse Bias (- ke p, + ke n): I ≈ -I₀ (~20 μA)',
+            photo: null,
+            hasChart: true,
+            chartHeight: 135,
+            chartTitle: 'Kurva Karakteristik Dioda I(mA) vs ΔV(V)',
+            explanation: `
+              <p>Pada sambungan p-n, difusi elektron dan hole menyisakan ion-ion tetap bermuatan di perbatasan yang membentuk <strong>daerah pengosongan (depletion region)</strong> dan potensial penghalang internal.</p>
+              <ul class="list-disc pl-4 space-y-1">
+                <li><strong>Forward Bias (&Delta;V &gt; 0):</strong> Daerah pengosongan menyempit dan arus mengalir eksponensial.</li>
+                <li><strong>Reverse Bias (&Delta;V &lt; 0):</strong> Daerah pengosongan melebar sehingga menahan arus mayoritas.</li>
+              </ul>
+            `,
+            pitfall: 'Di dalam daerah pengosongan tidak terdapat pembawa muatan bebas bergerak, melainkan ion donor dan akseptor tetap yang terikat pada kisi kristal.'
+          },
+          {
+            id: '43.7B',
+            name: 'LED & Sel Surya (Fotovoltaik)',
+            mode2D: false,
+            tag: 'Optoelektronika Semikonduktor',
+            title: 'Emisi Foton pada LED & Absorpsi Foton pada Sel Surya',
+            formula: 'E_foton = h f = h c / λ = E_g  |  hc ≈ 1240 eV·nm',
+            reference: 'LED Inframerah: λ ≈ 1000 nm → E_g ≈ 1,24 eV | LED Tampak: E_g ≈ 1,8 – 3,1 eV',
+            photo: {
+              title: 'Sel Surya Fotovoltaik Silikon',
+              url: 'https://commons.wikimedia.org/wiki/Special:FilePath/Solar_Cell.jpg?width=640',
+              fallback: 'https://commons.wikimedia.org/wiki/Special:FilePath/Solar_cell.png?width=640',
+              caption: 'Foto asli sel surya fotovoltaik berbasis sambungan p-n silikon yang mengubah energi foton menjadi listrik.',
+              credit: 'Sumber: Wikimedia Commons (CC BY-SA)'
+            },
+            hasChart: false,
+            explanation: `
+              <p>Interaksi foton dengan semikonduktor terjadi melintasi celah pita <em>E<sub>g</sub></em>:</p>
+              <ul class="list-disc pl-4 space-y-1">
+                <li><strong>LED:</strong> Rekombinasi elektron dari pita konduksi ke lubang di pita valensi memancarkan foton berenergi <strong>hf = E<sub>g</sub></strong>.</li>
+                <li><strong>Sel Surya Fotovoltaik:</strong> Penyerapan foton mengeksitasi elektron dari pita valensi ke pita konduksi membentuk pasangan elektron-hole penghasil arus listrik.</li>
+              </ul>
+            `,
+            pitfall: 'Panjang gelombang (warna) cahaya LED ditentukan oleh lebar celah energi E_g bahan semikonduktornya, bukan suhu filamen.'
+          },
+          {
+            id: '43.7C',
+            name: 'Transistor MOSFET & IC',
+            mode2D: false,
+            tag: 'Penguat Sinyal & Sirkuit Terpadu',
+            title: 'Prinsip Kerja MOSFET & Miniaturisasi Sirkuit Terpadu (IC)',
+            formula: 'Medan Gerbang E_gate mengendalikan lebar saluran-n dan arus I_SD',
+            reference: 'Struktur: Source (n), Drain (n), Gate logam, Isolator SiO₂, Substrat tipe-p',
+            photo: {
+              title: 'Sirkuit Terpadu / Microchip Silikon (IC)',
+              url: 'https://commons.wikimedia.org/wiki/Special:FilePath/Microchip_pic16f877a.jpg?width=640',
+              fallback: 'https://commons.wikimedia.org/wiki/Special:FilePath/Integrated_Circuit.jpg?width=640',
+              caption: 'Foto asli sirkuit terpadu (IC) modern yang memuat jutaan transistor MOSFET terintegrasi di atas silikon.',
+              credit: 'Sumber: Wikimedia Commons (CC BY-SA)'
+            },
+            hasChart: false,
+            explanation: `
+              <p><strong>MOSFET</strong> memiliki tiga terminal logam: <strong>Source</strong>, <strong>Drain</strong>, dan <strong>Gate</strong> yang disekat dari saluran-n oleh lapisan isolator tipis <strong>SiO₂</strong>.</p>
+              <p>Tegangan positif <strong>&Delta;V<sub>SG</sub></strong> pada Gate menghasilkan medan listrik vertikal yang menarik elektron masuk ke saluran-n dan menyempitkan daerah pengosongan bawah, sehingga memperbesar arus <strong>I<sub>SD</sub></strong> secara terkendali.</p>
+            `,
+            pitfall: 'Elektroda Gate disekat oleh isolator oksida SiO₂ sehingga tidak ada arus konduksi langsung dari Gate ke saluran; kendali berlangsung murni via medan listrik.'
+          }
+        ]
+      },
+      {
+        id: 'mod_superkonduktor',
+        title: 'Superkonduktivitas',
+        badge: 'Superkonduktor',
+        submenus: [
+          {
+            id: '43.8A',
+            name: 'Efek Meissner & Levitasi',
+            mode2D: false,
+            tag: 'Diamagnetisme Sempurna',
+            title: 'Pengusiran Fluks Magnetik (Efek Meissner) & Levitasi Magnet',
+            formula: 'T < T_c  dan  B < B_c  ⇒  ρ = 0  dan  B_interior = 0',
+            reference: 'Suhu Kritis T_c: Hg = 4,2 K | YBCO (YBa₂Cu₃O₇) = 92 K | Oksida Hg = hingga 150 K',
+            photo: {
+              title: 'Levitasi Magnetik Efek Meissner',
+              url: 'https://commons.wikimedia.org/wiki/Special:FilePath/Meissner_effect_p1390048.jpg?width=640',
+              fallback: 'https://commons.wikimedia.org/wiki/Special:FilePath/Levitating_HTS_BSCCO_piece_(Meissner_effect).jpg?width=640',
+              caption: 'Foto asli efek Meissner: magnet melayang stabil di atas superkonduktor suhu tinggi yang didinginkan.',
+              credit: 'Sumber: Wikimedia Commons (CC BY-SA)'
+            },
+            hasChart: false,
+            explanation: `
+              <p>Di bawah suhu kritis <strong>T<sub>c</sub></strong> dan medan magnet kritis <strong>B<sub>c</sub></strong>, superkonduktor memiliki hambatan nol (<em>&rho; = 0</em>) dan bersifat <strong>diamagnet sempurna (B<sub>interior</sub> = 0)</strong>.</p>
+              <p>Dalam <strong>Efek Meissner</strong>, arus permukaan superkonduktor mengusir seluruh garis fluks magnetik keluar dari bagian dalam silinder sehingga mengangkat magnet permanen melayang stabil.</p>
+            `,
+            pitfall: 'Superkonduktor bukan sekadar konduktor klasik tanpa hambatan; ia secara aktif mengusir medan magnet yang sudah berada di dalamnya saat didinginkan melewati T_c.'
+          },
+          {
+            id: '43.8B',
+            name: 'Teori BCS & Pasangan Cooper',
+            mode2D: false,
+            tag: 'Mekanisme Mikroskopis Kuantum',
+            title: 'Interaksi Elektron-Kisi (Fonon) & Pasangan Cooper',
+            formula: '2 Elektron (Fermion s=½) → Pasangan Cooper (Boson spin bulat) + Celah Energi BCS',
+            reference: 'Mekanisme BCS: Interaksi elektron-fonon membentuk pasangan boson terikat',
+            photo: null,
+            hasChart: false,
+            explanation: `
+              <p>Dalam <strong>Teori BCS</strong>, elektron pertama yang melintas menarik ion-ion positif kisi di sekitarnya sehingga membentuk daerah konsentrasi muatan positif sesaat (fonon). Elektron kedua tertarik pada distorsi kisi ini, mengikat keduanya menjadi <strong>Pasangan Cooper</strong>.</p>
+              <p>Sebagai <strong>boson</strong> berspin bulat, pasangan Cooper berkondensasi ke keadaan kuantum terendah bersama dan bergerak menembus kisi kristal tanpa mengalami tumbukan hambatan listrik.</p>
+            `,
+            pitfall: 'Kedua elektron dalam Pasangan Cooper terpisah ratusan nanometer namun tetap terikat secara kuantum melalui gelombang getaran kisi kristal.'
+        }
+      ]
+    }
+  ];
+
+  // =========================================================================
+  // STATE GLOBAL APLIKASI & DATA LOGAM
+  // =========================================================================
+  const state = {
+    moduleIdx: 0,
+    submenuIdx: 0,
+    isPlaying: true,
+    autoRotate: true,
+    time: 0,
+    photoMinimized: false,
+    params: {
+      rDist: 1.12,
+      ionDist: 0.24,
+      covDist: 0.74,
+      weakType: 'hydrogen',
+      tempWeak: 250,
+      quantumJ: 1,
+      quantumV: 0,
+      springK: 1850,
+      irActive: true,
+      highlightNeighbors: true,
+      latticeScale: 1.0,
+      carbonType: 'diamond',
+      shearStress: 0.0,
+      braggTheta: 16.0,
+      braggD: 0.28,
+      braggLambda: 0.154,
+      metalKey: 'Cu',
+      tempFermi: 0,
+      fermiRadius: 4,
+      atomCountN: 14,
+      latticeSpacingR: 0.37,
+      materialClass: 'semiconductor',
+      tempBand: 300,
+      efieldOn: true,
+      dopingType: 'ntype',
+      biasVoltage: 0.0,
+      optoMode: 'led',
+      bandGapEg: 2.0,
+      gateVoltage: 1.5,
+      superTemp: 60,
+      magFieldB: 0.4,
+      cooperTempLow: true
+    }
+  };
+
+  const METALS_TABLE = {
+    Li: { name: 'Litium (Li)', n: '4,70×10²⁸', ef: 4.72, color: '#D97706' },
+    Na: { name: 'Natrium (Na)', n: '2,65×10²⁸', ef: 3.23, color: '#F59E0B' },
+    K:  { name: 'Kalium (K)', n: '1,40×10²⁸', ef: 2.12, color: '#EAB308' },
+    Cu: { name: 'Tembaga (Cu)', n: '8,46×10²⁸', ef: 7.05, color: '#EA580C' },
+    Ag: { name: 'Perak (Ag)', n: '5,85×10²⁸', ef: 5.48, color: '#94A3B8' },
+    Au: { name: 'Emas (Au)', n: '5,90×10²⁸', ef: 5.53, color: '#FBBF24' }
+  };
+
+  // =========================================================================
+  // INISIALISASI THREE.JS STUDIO PBR RENDERER & KAMERA ORBIT-ZOOM-PAN PENUH
+  // =========================================================================
+  const container = document.getElementById('three-container');
+  const full2DCanvas = document.getElementById('full-2d-canvas');
+  const full2DCtx = full2DCanvas.getContext('2d');
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 200);
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.15;
+  container.appendChild(renderer.domElement);
+
+  // Environment Map Prosedural untuk pantulan realistis PBR pada logam & kristal
+  (function setupStudioEnvironment() {
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    const envScene = new THREE.Scene();
+    envScene.background = new THREE.Color(0x263034);
+    const light1 = new THREE.Mesh(new THREE.PlaneGeometry(12, 12), new THREE.MeshBasicMaterial({ color: 0xFFFBF0, side: THREE.DoubleSide }));
+    light1.position.set(6, 8, 6); light1.lookAt(0, 0, 0);
+    const light2 = new THREE.Mesh(new THREE.PlaneGeometry(10, 10), new THREE.MeshBasicMaterial({ color: 0xA7F3D0, side: THREE.DoubleSide }));
+    light2.position.set(-7, 4, -5); light2.lookAt(0, 0, 0);
+    envScene.add(light1, light2);
+    const envRT = pmrem.fromScene(envScene);
+    scene.environment = envRT.texture;
+  })();
+
+  // Pencahayaan Studio 3-Titik Kontras Tinggi
+  const hemiLight = new THREE.HemisphereLight(0xFFFDF7, 0x334155, 0.9);
+  hemiLight.position.set(0, 15, 0);
+  scene.add(hemiLight);
+
+  const keyLight = new THREE.DirectionalLight(0xFFF8EB, 1.3);
+  keyLight.position.set(6, 10, 8);
+  keyLight.castShadow = true;
+  keyLight.shadow.mapSize.width = 1024;
+  keyLight.shadow.mapSize.height = 1024;
+  keyLight.shadow.bias = -0.0005;
+  scene.add(keyLight);
+
+  const rimLight = new THREE.DirectionalLight(0x6EE7B7, 0.65);
+  rimLight.position.set(-7, 5, -6);
+  scene.add(rimLight);
+
+  const fillLight = new THREE.PointLight(0xFDE68A, 0.55, 30);
+  fillLight.position.set(0, -5, 6);
+  scene.add(fillLight);
+
+  const simGroup = new THREE.Group();
+  scene.add(simGroup);
+  let activeLabels = [];
+  let currentAnimator = null;
+
+  // Sistem Kontrol Kamera Lengkap: Orbit 360°, Smooth Zoom, Panning & Multi-Touch
+  const camState = {
+    radius: 8.8,
+    targetRadius: 8.8,
+    theta: 0.0,
+    targetTheta: 0.0,
+    phi: Math.PI / 2 - 0.22,
+    targetPhi: Math.PI / 2 - 0.22,
+    panOffset: new THREE.Vector3(0, 0, 0),
+    targetPan: new THREE.Vector3(0, 0, 0)
+  };
+
+  function resetCameraView() {
+    camState.targetRadius = 8.8;
+    camState.targetTheta = 0.0;
+    camState.targetPhi = Math.PI / 2 - 0.22;
+    camState.targetPan.set(0, 0, 0);
+  }
+
+  function updateCameraSmooth() {
+    camState.targetPhi = Math.max(0.15, Math.min(Math.PI - 0.15, camState.targetPhi));
+    camState.targetRadius = Math.max(2.6, Math.min(24.0, camState.targetRadius));
+
+    camState.radius += (camState.targetRadius - camState.radius) * 0.16;
+    camState.theta += (camState.targetTheta - camState.theta) * 0.16;
+    camState.phi += (camState.targetPhi - camState.phi) * 0.16;
+    camState.panOffset.lerp(camState.targetPan, 0.16);
+
+    camera.position.x = camState.panOffset.x + camState.radius * Math.sin(camState.phi) * Math.sin(camState.theta);
+    camera.position.y = camState.panOffset.y + camState.radius * Math.cos(camState.phi);
+    camera.position.z = camState.panOffset.z + camState.radius * Math.sin(camState.phi) * Math.cos(camState.theta);
+    camera.lookAt(camState.panOffset);
+  }
+  updateCameraSmooth();
+
+  // Pointer & Multi-Touch Handlers pada Canvas Wrapper
+  const canvasWrapper = document.getElementById('canvas-wrapper');
+  const activePointers = new Map();
+  let lastPinchDist = null;
+
+  canvasWrapper.addEventListener('contextmenu', (e) => e.preventDefault());
+  canvasWrapper.addEventListener('pointerdown', (e) => {
+    if (e.target.closest('button') || e.target.closest('#photo-widget') || e.target.closest('#overlay-chart-box')) return;
+    activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY, button: e.button, shift: e.shiftKey });
+    if (activePointers.size === 2) {
+      const pts = Array.from(activePointers.values());
+      lastPinchDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+    }
+  });
+
+  window.addEventListener('pointermove', (e) => {
+    if (!activePointers.has(e.pointerId)) return;
+    const prev = activePointers.get(e.pointerId);
+    const dx = e.clientX - prev.x;
+    const dy = e.clientY - prev.y;
+    activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY, button: prev.button, shift: e.shiftKey });
+
+    if (activePointers.size === 1) {
+      if (prev.button === 2 || prev.shift) {
+        // Panning
+        const panScale = camState.radius * 0.0016;
+        const right = new THREE.Vector3(Math.cos(camState.theta), 0, -Math.sin(camState.theta));
+        camState.targetPan.addScaledVector(right, -dx * panScale);
+        camState.targetPan.y += dy * panScale;
+      } else {
+        // Orbit 360 derajat
+        camState.targetTheta -= dx * 0.008;
+        camState.targetPhi -= dy * 0.008;
+      }
+    } else if (activePointers.size === 2) {
+      const pts = Array.from(activePointers.values());
+      const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+      if (lastPinchDist !== null && dist > 0) {
+        camState.targetRadius *= (lastPinchDist / dist);
+      }
+      lastPinchDist = dist;
+    }
+  });
+
+  function releasePointer(e) {
+    activePointers.delete(e.pointerId);
+    if (activePointers.size < 2) lastPinchDist = null;
+  }
+  window.addEventListener('pointerup', releasePointer);
+  window.addEventListener('pointercancel', releasePointer);
+
+  canvasWrapper.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    camState.targetRadius += e.deltaY * 0.0065;
+  }, { passive: false });
+
+  document.getElementById('btn-zoom-in').addEventListener('click', () => {
+    camState.targetRadius -= 1.25;
+  });
+  document.getElementById('btn-zoom-out').addEventListener('click', () => {
+    camState.targetRadius += 1.25;
+  });
+  document.getElementById('btn-auto-rotate').addEventListener('click', () => {
+    state.autoRotate = !state.autoRotate;
+    const stEl = document.getElementById('auto-rot-status');
+    stEl.textContent = state.autoRotate ? 'ON' : 'OFF';
+    stEl.className = state.autoRotate ? 'text-[#2E5A44]' : 'text-[#B84A39]';
+  });
+  document.getElementById('btn-cam-reset').addEventListener('click', resetCameraView);
+
+  // =========================================================================
+  // HELPER PEMBUAT OBJEK 3D HYPERREALISTIC PBR + COHERENT COLORED BORDERLINES
+  // =========================================================================
+    // STATE GLOBAL APLIKASI
+    // =========================================================================
+    // HELPER PEMBUAT OBJEK 3D HYPERREALISTIC PBR + COHERENT COLORED BORDERLINES
+    // =========================================================================
+    function createMicroBumpTexture() {
+      const c = document.createElement('canvas');
+      c.width = 128; c.height = 128;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#808080';
+      ctx.fillRect(0, 0, 128, 128);
+      for (let i = 0; i < 650; i++) {
+        const v = 115 + Math.floor(Math.random() * 26);
+        ctx.fillStyle = `rgb(${v},${v},${v})`;
+        ctx.fillRect(Math.random() * 128, Math.random() * 128, 1.5, 1.5);
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      return tex;
+    }
+    const microBumpTex = createMicroBumpTexture();
+
+    // Menghitung warna borderline koheren yang selaras dengan warna dasar objek (tanpa hitam pekat)
+    function computeCoherentBorderColor(colorHex, customBorderHex) {
+      if (customBorderHex !== undefined && customBorderHex !== null) {
+        return new THREE.Color(customBorderHex);
+      }
+      const c = new THREE.Color(colorHex);
+      const hsl = {};
+      c.getHSL(hsl);
+      // Pertahankan rona (hue) asli objek, perkaya saturasi, dan turunkan kecerahan ke tingkat medium-gelap harmonis (min 0.22)
+      const targetL = Math.max(0.22, Math.min(0.42, hsl.l * 0.56));
+      const targetS = Math.min(0.95, Math.max(0.35, hsl.s * 1.1));
+      return new THREE.Color().setHSL(hsl.h, targetS, targetL);
+    }
+
+    // Bola Fisik PBR Hyperrealistic + Borderline Koheren Non-Hitam
+    function createHyperSphere(radius, colorHex, options = {}) {
+      const geo = new THREE.SphereGeometry(radius, 48, 48);
+      const mat = new THREE.MeshPhysicalMaterial({
+        color: colorHex,
+        roughness: options.roughness ?? 0.18,
+        metalness: options.metalness ?? 0.25,
+        clearcoat: options.clearcoat ?? 0.85,
+        clearcoatRoughness: options.clearcoatRoughness ?? 0.12,
+        reflectivity: 0.9,
+        bumpMap: options.noBump ? null : microBumpTex,
+        bumpScale: 0.004,
+        transparent: options.transparent ?? false,
+        opacity: options.opacity ?? 1.0,
+        depthWrite: !(options.transparent && (options.opacity ?? 1.0) < 0.6),
+        emissive: options.emissive ?? 0x000000,
+        emissiveIntensity: options.emissiveIntensity ?? 0.0
+      });
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.castShadow = !options.transparent;
+      mesh.receiveShadow = true;
+
+      // Borderline koheren (Inverted Hull) dengan rona warna yang serasi dengan objek
+      if (!options.noOutline) {
+        const borderCol = computeCoherentBorderColor(colorHex, options.borderHex);
+        const outMat = new THREE.MeshBasicMaterial({
+          color: borderCol,
+          side: THREE.BackSide,
+          transparent: options.transparent ?? false,
+          opacity: options.transparent ? Math.min(0.75, (options.opacity ?? 0.5) * 1.45) : 0.92
+        });
+        const outMesh = new THREE.Mesh(geo, outMat);
+        const sc = options.outlineScale ?? 1.05;
+        outMesh.scale.set(sc, sc, sc);
+        mesh.add(outMesh);
+        mesh.userData.outlineMesh = outMesh;
+      }
+
+      return mesh;
+    }
+
+    // Silinder Ikatan / Batang Kristal PBR + Borderline Koheren
+    function createHyperCylinder(radiusTop, radiusBottom, height, colorHex, options = {}) {
+      const geo = new THREE.CylinderGeometry(radiusTop, radiusBottom, height, 28);
+      const mat = new THREE.MeshPhysicalMaterial({
+        color: colorHex,
+        roughness: options.roughness ?? 0.24,
+        metalness: options.metalness ?? 0.45,
+        clearcoat: 0.65,
+        bumpMap: microBumpTex,
+        bumpScale: 0.003,
+        transparent: options.transparent ?? false,
+        opacity: options.opacity ?? 1.0,
+        emissive: options.emissive ?? 0x000000,
+        emissiveIntensity: options.emissiveIntensity ?? 0.0
+      });
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.castShadow = !options.transparent;
+      mesh.receiveShadow = true;
+
+      if (!options.noOutline) {
+        const borderCol = computeCoherentBorderColor(colorHex, options.borderHex);
+        const outMat = new THREE.MeshBasicMaterial({
+          color: borderCol,
+          side: THREE.BackSide,
+          transparent: options.transparent ?? false,
+          opacity: options.transparent ? Math.min(0.75, (options.opacity ?? 0.6) * 1.3) : 0.9
+        });
+        const outMesh = new THREE.Mesh(geo, outMat);
+        outMesh.scale.set(1.09, 1.005, 1.09);
+        mesh.add(outMesh);
+        mesh.userData.outlineMesh = outMesh;
+      }
+
+      return mesh;
+    }
+
+    // Blok Semikonduktor / Logam / Magnet PBR dengan Borderline Tepi Koheren
+    function createHyperBox(w, h, d, colorHex, options = {}) {
+      const geo = new THREE.BoxGeometry(w, h, d);
+      const mat = new THREE.MeshPhysicalMaterial({
+        color: colorHex,
+        roughness: options.roughness ?? 0.25,
+        metalness: options.metalness ?? 0.22,
+        clearcoat: options.clearcoat ?? 0.6,
+        transparent: options.transparent ?? false,
+        opacity: options.opacity ?? 1.0,
+        depthWrite: !(options.transparent && (options.opacity ?? 1.0) < 0.7),
+        emissive: options.emissive ?? 0x000000,
+        emissiveIntensity: options.emissiveIntensity ?? 0.0
+      });
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.castShadow = !options.transparent;
+      mesh.receiveShadow = true;
+
+      // Garis tepi koheren yang serasi dengan warna blok
+      const borderCol = computeCoherentBorderColor(colorHex, options.edgeHex);
+      const edges = new THREE.EdgesGeometry(geo);
+      const edgeMat = new THREE.LineBasicMaterial({
+        color: borderCol,
+        transparent: true,
+        opacity: 0.85
+      });
+      mesh.add(new THREE.LineSegments(edges, edgeMat));
+      return mesh;
+    }
+
+    function alignCylinderBetween(obj, p1, p2) {
+      const dir = new THREE.Vector3().subVectors(p2, p1);
+      const len = dir.length();
+      obj.position.copy(p1).add(p2).multiplyScalar(0.5);
+      obj.scale.set(1, len, 1);
+      obj.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
+    }
+
+    function createHelixMesh(turns, radius, tubeRadius, colorHex) {
+      const points = [];
+      const steps = turns * 28;
+      for (let i = 0; i <= steps; i++) {
+        const t = i / steps;
+        const angle = t * turns * Math.PI * 2;
+        points.push(new THREE.Vector3(Math.cos(angle) * radius, t - 0.5, Math.sin(angle) * radius));
+      }
+      const curve = new THREE.CatmullRomCurve3(points);
+      const geo = new THREE.TubeGeometry(curve, steps, tubeRadius, 14, false);
+      const mat = new THREE.MeshPhysicalMaterial({
+        color: colorHex,
+        metalness: 0.78,
+        roughness: 0.18,
+        clearcoat: 0.8
+      });
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.castShadow = true;
+
+      // Borderline koheren pada pegas heliks
+      const borderCol = computeCoherentBorderColor(colorHex);
+      const outMat = new THREE.MeshBasicMaterial({ color: borderCol, side: THREE.BackSide });
+      const outMesh = new THREE.Mesh(geo, outMat);
+      outMesh.scale.set(1.14, 1.0, 1.14);
+      mesh.add(outMesh);
+
+      return mesh;
+    }
+
+    function addLabel(obj, text, color = '#2E5A44', offset = new THREE.Vector3(0, 0.7, 0)) {
+      activeLabels.push({ obj, text, color, offset });
+    }
+
+    function clearScene() {
+      while (simGroup.children.length > 0) {
+        simGroup.remove(simGroup.children[0]);
+      }
+      activeLabels = [];
+      currentAnimator = null;
+    }
+
+    // =========================================================================
+    // PEMBANGUN ADEGAN 3D HYPERREALISTIC UNTUK SUBMENU 3D
+    // =========================================================================
+    function buildActiveSimulation() {
+      clearScene();
+      const sub = MODULES_DATA[state.moduleIdx].submenus[state.submenuIdx];
+
+      const is2D = !!sub.mode2D;
+      full2DCanvas.classList.toggle('hidden', !is2D);
+      container.classList.toggle('hidden', is2D);
+      document.getElementById('camera-controls-box').classList.toggle('hidden', is2D);
+      document.getElementById('labels-container').classList.toggle('hidden', is2D);
+      document.getElementById('label-lines-svg').classList.toggle('hidden', is2D);
+
+      const badge = document.getElementById('view-mode-badge');
+      if (is2D) {
+        badge.textContent = 'Diagram Kuantum 2D HiDPI Presisi';
+        badge.className = 'px-2.5 py-1 rounded-full bg-[#355C7D]/15 border border-[#355C7D]/40 text-[#355C7D] font-semibold';
+      } else {
+        badge.textContent = 'Studio PBR 3D Hyperrealistic';
+        badge.className = 'px-2.5 py-1 rounded-full bg-[#EFE8D6] border border-[#D5CBB8] text-[#2E5A44] font-semibold';
+      }
+
+      if (is2D) {
+        switch (sub.id) {
+          case '43.4A': currentAnimator = () => render2D_43_4A(); break;
+          case '43.4B': currentAnimator = () => render2D_43_4B(); break;
+          case '43.5A': currentAnimator = () => render2D_43_5A(); break;
+          case '43.5B': currentAnimator = (t) => render2D_43_5B(t); break;
+        }
+        updateDynamicProcessAnalysis();
+        return;
+      }
+
+      // Lantai kisi studio gelap halus agar kedalaman 3D dan bayangan tampak presisi
+      const gridHelper = new THREE.GridHelper(14, 20, 0x4A585E, 0x2C3539);
+      gridHelper.position.y = -2.35;
+      gridHelper.material.transparent = true;
+      gridHelper.material.opacity = 0.55;
+      simGroup.add(gridHelper);
+
+      switch (sub.id) {
+        case '43.1A': buildSim_43_1A(); break;
+        case '43.1B': buildSim_43_1B(); break;
+        case '43.1C': buildSim_43_1C(); break;
+        case '43.1D': buildSim_43_1D(); break;
+        case '43.2A': buildSim_43_2A(); break;
+        case '43.2B': buildSim_43_2B(); break;
+        case '43.2C': buildSim_43_2C(); break;
+        case '43.3A': buildSim_43_3A(); break;
+        case '43.3B': buildSim_43_3B(); break;
+        case '43.3C': buildSim_43_3C(); break;
+        case '43.3D': buildSim_43_3D(); break;
+        case '43.5C': buildSim_43_5C(); break;
+        case '43.7A': buildSim_43_7A(); break;
+        case '43.7B': buildSim_43_7B(); break;
+        case '43.7C': buildSim_43_7C(); break;
+        case '43.8A': buildSim_43_8A(); break;
+        case '43.8B': buildSim_43_8B(); break;
+      }
+      updateDynamicProcessAnalysis();
+    }
+
+    // --- 43.1A: Kurva Potensial & Gaya Antaratom ---
+    function buildSim_43_1A() {
+      const atom1 = new THREE.Group();
+      const core1 = createHyperSphere(0.45, 0x3A86FF, { metalness: 0.4, roughness: 0.15, emissive: 0x16428A, emissiveIntensity: 0.35 });
+      const shell1 = createHyperSphere(1.22, 0x60A5FA, { transparent: true, opacity: 0.22, roughness: 0.08, noBump: true });
+      atom1.add(core1, shell1);
+
+      const atom2 = new THREE.Group();
+      const core2 = createHyperSphere(0.45, 0xF26444, { metalness: 0.4, roughness: 0.15, emissive: 0x8A2714, emissiveIntensity: 0.35 });
+      const shell2 = createHyperSphere(1.22, 0xFB923C, { transparent: true, opacity: 0.22, roughness: 0.08, noBump: true });
+      atom2.add(core2, shell2);
+
+      const arrowAttract = new THREE.ArrowHelper(new THREE.Vector3(-1, 0, 0), new THREE.Vector3(0, 1.35, 0), 1.2, 0x4ADE80, 0.28, 0.18);
+      const arrowRepel = new THREE.ArrowHelper(new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 1.72, 0), 1.2, 0xF87171, 0.28, 0.18);
+      simGroup.add(atom1, atom2, arrowAttract, arrowRepel);
+
+      addLabel(atom1, 'Atom 1 (Inti + Awan e⁻)', '#355C7D', new THREE.Vector3(0, -1.3, 0));
+      addLabel(atom2, 'Atom 2 (Jarak r)', '#B84A39', new THREE.Vector3(0, -1.3, 0));
+      addLabel(arrowAttract, 'Gaya Tarik (-A/rⁿ)', '#2E5A44', new THREE.Vector3(0, 0.35, 0));
+
+      currentAnimator = (t) => {
+        const r = state.params.rDist;
+        const sep = r * 2.15;
+        const vib = Math.sin(t * 4) * 0.025;
+        atom1.position.set(-sep / 2, vib, 0);
+        atom2.position.set(sep / 2, -vib, 0);
+
+        const fAttract = Math.min(2.2, 1.25 / Math.pow(r, 3));
+        const fRepel = Math.min(2.6, 1.25 / Math.pow(r, 6));
+        arrowAttract.position.set(sep / 2, 1.35, 0);
+        arrowAttract.setLength(Math.max(0.25, fAttract), 0.25, 0.16);
+        arrowRepel.position.set(sep / 2, 1.72, 0);
+        arrowRepel.setLength(Math.max(0.25, fRepel), 0.25, 0.16);
+
+        drawChart_43_1A();
+      };
+    }
+
+    // --- 43.1B: Ikatan Ionik NaCl ---
+    function buildSim_43_1B() {
+      const naIon = createHyperSphere(0.56, 0xE86A4A, { metalness: 0.55, roughness: 0.16, emissive: 0x5C1E0E, emissiveIntensity: 0.25 });
+      const clIon = createHyperSphere(0.98, 0x2EC4B6, { metalness: 0.35, roughness: 0.18, emissive: 0x0D4A44, emissiveIntensity: 0.22 });
+      const clHalo = createHyperSphere(1.12, 0x5EEAD4, { transparent: true, opacity: 0.16, noBump: true });
+      clIon.add(clHalo);
+
+      const valenceElectron = createHyperSphere(0.16, 0xFBBF24, { emissive: 0xF59E0B, emissiveIntensity: 0.85, roughness: 0.1 });
+      const bondBeam = createHyperCylinder(0.045, 0.045, 1, 0xFCD34D, { transparent: true, opacity: 0.65, emissive: 0xD97706, emissiveIntensity: 0.4 });
+
+      simGroup.add(naIon, clIon, valenceElectron, bondBeam);
+      addLabel(naIon, 'Ion Na⁺ (r = 0,098 nm)', '#B84A39', new THREE.Vector3(0, 1.05, 0));
+      addLabel(clIon, 'Ion Cl⁻ (r = 0,181 nm)', '#2E5A44', new THREE.Vector3(0, 1.35, 0));
+      addLabel(valenceElectron, 'Elektron Valensi 3s', '#8C6218', new THREE.Vector3(0, -0.45, 0));
+
+      currentAnimator = (t) => {
+        const rNm = state.params.ionDist;
+        const visualSep = 1.52 + (rNm - 0.12) * 3.8;
+        naIon.position.set(-visualSep / 2, 0, 0);
+        clIon.position.set(visualSep / 2, 0, 0);
+
+        const orbitAng = t * 3.6;
+        if (rNm < 0.94) {
+          valenceElectron.position.set(
+            clIon.position.x + Math.cos(orbitAng) * 1.15,
+            Math.sin(orbitAng) * 1.15,
+            Math.sin(orbitAng * 0.7) * 0.45
+          );
+          bondBeam.visible = true;
+          alignCylinderBetween(bondBeam, naIon.position, clIon.position);
+        } else {
+          valenceElectron.position.set(
+            naIon.position.x + Math.cos(orbitAng) * 0.85,
+            Math.sin(orbitAng) * 0.85,
+            0
+          );
+          bondBeam.visible = false;
+        }
+        drawChart_43_1B();
+      };
+    }
+
+    // --- 43.1C: Ikatan Kovalen H2 ---
+    function buildSim_43_1C() {
+      const proton1 = createHyperSphere(0.38, 0xEF4444, { metalness: 0.4, roughness: 0.15, emissive: 0x7F1D1D, emissiveIntensity: 0.45 });
+      const proton2 = createHyperSphere(0.38, 0xEF4444, { metalness: 0.4, roughness: 0.15, emissive: 0x7F1D1D, emissiveIntensity: 0.45 });
+      const cloud1 = createHyperSphere(1.32, 0x38BDF8, { transparent: true, opacity: 0.18, roughness: 0.05, noBump: true });
+      const cloud2 = createHyperSphere(1.32, 0x38BDF8, { transparent: true, opacity: 0.18, roughness: 0.05, noBump: true });
+      const overlapBridge = createHyperSphere(0.78, 0x34D399, { transparent: true, opacity: 0.48, emissive: 0x059669, emissiveIntensity: 0.35, noBump: true });
+
+      const eUp = createHyperSphere(0.16, 0xFBBF24, { emissive: 0xD97706, emissiveIntensity: 0.75 });
+      const eDown = createHyperSphere(0.16, 0x60A5FA, { emissive: 0x2563EB, emissiveIntensity: 0.75 });
+
+      simGroup.add(proton1, proton2, cloud1, cloud2, overlapBridge, eUp, eDown);
+      addLabel(proton1, 'Inti Proton H₁ (+e)', '#B84A39', new THREE.Vector3(0, -0.85, 0));
+      addLabel(proton2, 'Inti Proton H₂ (+e)', '#B84A39', new THREE.Vector3(0, -0.85, 0));
+      addLabel(overlapBridge, 'Rapat Probabilitas |ψ₁+ψ₂|²', '#2E5A44', new THREE.Vector3(0, 1.38, 0));
+      addLabel(eUp, 'Spin ↑', '#8C6218', new THREE.Vector3(0, 0.4, 0));
+      addLabel(eDown, 'Spin ↓ (Pauli)', '#355C7D', new THREE.Vector3(0, -0.45, 0));
+
+      currentAnimator = (t) => {
+        const d = state.params.covDist;
+        const sep = d * 1.65;
+        proton1.position.set(-sep / 2, 0, 0);
+        proton2.position.set(sep / 2, 0, 0);
+        cloud1.position.copy(proton1.position);
+        cloud2.position.copy(proton2.position);
+
+        const overlapStrength = Math.max(0.05, Math.min(1.0, (2.2 - d) / 1.5));
+        overlapBridge.scale.set(0.65 + overlapStrength * 0.7, 0.55 + overlapStrength * 0.45, 0.55 + overlapStrength * 0.45);
+        overlapBridge.material.opacity = 0.14 + overlapStrength * 0.42;
+
+        const ang = t * 3.3;
+        eUp.position.set(Math.sin(ang) * (sep * 0.42), Math.cos(ang) * 0.55, Math.sin(ang * 2) * 0.25);
+        eDown.position.set(-Math.sin(ang) * (sep * 0.42), -Math.cos(ang) * 0.55, -Math.sin(ang * 2) * 0.25);
+      };
+    }
+
+    // --- 43.1D: Van der Waals & Ikatan Hidrogen H2O ---
+    function buildSim_43_1D() {
+      const molecules = [];
+      const hBonds = [];
+
+      function createWaterMol(x, y, z, rotY = 0) {
+        const mol = new THREE.Group();
+        const oxy = createHyperSphere(0.46, 0xEF4444, { metalness: 0.25, roughness: 0.16, emissive: 0x6B1414, emissiveIntensity: 0.25 });
+        const h1 = createHyperSphere(0.26, 0xF8FAFC, { metalness: 0.15, roughness: 0.15 });
+        const h2 = createHyperSphere(0.26, 0xF8FAFC, { metalness: 0.15, roughness: 0.15 });
+        const ang = (104.5 * Math.PI) / 180;
+        const bLen = 0.74;
+        h1.position.set(Math.cos(ang / 2) * bLen, Math.sin(ang / 2) * bLen, 0);
+        h2.position.set(Math.cos(-ang / 2) * bLen, Math.sin(-ang / 2) * bLen, 0);
+
+        const c1 = createHyperCylinder(0.075, 0.075, bLen, 0xCBD5E1, { metalness: 0.5 });
+        const c2 = createHyperCylinder(0.075, 0.075, bLen, 0xCBD5E1, { metalness: 0.5 });
+        alignCylinderBetween(c1, oxy.position, h1.position);
+        alignCylinderBetween(c2, oxy.position, h2.position);
+
+        mol.add(oxy, h1, h2, c1, c2);
+        mol.position.set(x, y, z);
+        mol.rotation.y = rotY;
+        mol.userData = { basePos: new THREE.Vector3(x, y, z) };
+        simGroup.add(mol);
+        return mol;
+      }
+
+      function createDipoleMol(x, y, z) {
+        const mol = new THREE.Group();
+        const posEnd = createHyperSphere(0.42, 0xF87171, { roughness: 0.2 });
+        const negEnd = createHyperSphere(0.55, 0x38BDF8, { roughness: 0.2 });
+        posEnd.position.x = -0.52;
+        negEnd.position.x = 0.52;
+        const bar = createHyperCylinder(0.14, 0.14, 1.04, 0x94A3B8, { metalness: 0.6 });
+        bar.rotation.z = Math.PI / 2;
+        mol.add(posEnd, negEnd, bar);
+        mol.position.set(x, y, z);
+        mol.userData = { basePos: new THREE.Vector3(x, y, z) };
+        simGroup.add(mol);
+        return mol;
+      }
+
+      if (state.params.weakType === 'hydrogen') {
+        const center = createWaterMol(0, 0, 0, 0);
+        const m1 = createWaterMol(2.25, 1.25, 0.4, 0.3);
+        const m2 = createWaterMol(2.25, -1.25, -0.4, -0.3);
+        const m3 = createWaterMol(-2.35, 0.9, -0.6, 0.2);
+        const m4 = createWaterMol(-2.35, -0.9, 0.6, -0.2);
+        molecules.push(center, m1, m2, m3, m4);
+
+        for (let i = 1; i < molecules.length; i++) {
+          const hb = createHyperCylinder(0.035, 0.035, 1, 0x34D399, { transparent: true, opacity: 0.85, emissive: 0x059669, emissiveIntensity: 0.5 });
+          simGroup.add(hb);
+          hBonds.push(hb);
+        }
+        addLabel(center, 'Molekul H₂O Pusat (O δ⁻, H δ⁺)', '#B84A39', new THREE.Vector3(0, 1.05, 0));
+        addLabel(hBonds[0], 'Ikatan Hidrogen (~0,1 eV)', '#2E5A44', new THREE.Vector3(0, 0.45, 0));
+      } else {
+        const d1 = createDipoleMol(-1.85, 0.85, 0);
+        const d2 = createDipoleMol(1.85, 0.85, 0);
+        const d3 = createDipoleMol(-1.85, -0.95, 0.3);
+        const d4 = createDipoleMol(1.85, -0.95, -0.3);
+        molecules.push(d1, d2, d3, d4);
+        const vdwLine = createHyperCylinder(0.032, 0.032, 1, 0xFBBF24, { transparent: true, opacity: 0.8, emissive: 0xD97706, emissiveIntensity: 0.45 });
+        simGroup.add(vdwLine);
+        hBonds.push(vdwLine);
+        addLabel(d1, 'Dipol Permanen (δ⁺ — δ⁻)', '#355C7D', new THREE.Vector3(0, 0.9, 0));
+        addLabel(vdwLine, 'Gaya Tarik Van der Waals', '#8C6218', new THREE.Vector3(0, 0.45, 0));
+      }
+
+      currentAnimator = (t) => {
+        const thermalAmp = (state.params.tempWeak / 350) * 0.3;
+        const melted = state.params.tempWeak > 273;
+        molecules.forEach((m, idx) => {
+          const drift = melted ? Math.sin(t * 1.5 + idx) * 0.45 : 0;
+          m.position.x = m.userData.basePos.x + Math.sin(t * 2.5 + idx * 1.3) * thermalAmp + drift;
+          m.position.y = m.userData.basePos.y + Math.cos(t * 2.2 + idx * 1.7) * thermalAmp;
+          m.rotation.z = Math.sin(t * 2 + idx) * (melted ? 0.55 : 0.08);
+        });
+
+        if (state.params.weakType === 'hydrogen') {
+          for (let i = 1; i < molecules.length; i++) {
+            hBonds[i - 1].visible = !melted;
+            if (!melted) alignCylinderBetween(hBonds[i - 1], molecules[0].position, molecules[i].position);
+          }
+        } else {
+          alignCylinderBetween(hBonds[0], molecules[0].position, molecules[1].position);
+        }
+      };
+    }
+
+    // --- 43.2A: Gerak Rotasi Terkuantisasi (J) ---
+    function buildSim_43_2A() {
+      const molGroup = new THREE.Group();
+      const atomC = createHyperSphere(0.55, 0x475569, { metalness: 0.55, roughness: 0.22 });
+      const atomO = createHyperSphere(0.65, 0xEF4444, { metalness: 0.35, roughness: 0.16, emissive: 0x6B1414, emissiveIntensity: 0.25 });
+      atomC.position.set(-1.35, 0, 0);
+      atomO.position.set(1.01, 0, 0);
+
+      const rod = createHyperCylinder(0.11, 0.11, 2.36, 0xD4AF37, { metalness: 0.85, roughness: 0.15 });
+      rod.rotation.z = Math.PI / 2;
+      rod.position.set(-0.17, 0, 0);
+
+      const cmMarker = createHyperSphere(0.16, 0x34D399, { emissive: 0x059669, emissiveIntensity: 0.65 });
+      molGroup.add(atomC, atomO, rod, cmMarker);
+      simGroup.add(molGroup);
+
+      const axisZ = createHyperCylinder(0.022, 0.022, 4.6, 0x60A5FA, { transparent: true, opacity: 0.6 });
+      simGroup.add(axisZ);
+
+      addLabel(atomC, 'Karbon (m₁ = 12 u)', '#2D2922', new THREE.Vector3(0, 0.88, 0));
+      addLabel(atomO, 'Oksigen (m₂ = 16 u)', '#B84A39', new THREE.Vector3(0, 0.98, 0));
+      addLabel(cmMarker, 'Pusat Massa (CM)', '#2E5A44', new THREE.Vector3(0, -0.68, 0));
+
+      currentAnimator = (t) => {
+        const J = state.params.quantumJ;
+        const omega = Math.sqrt(J * (J + 1)) * 1.15;
+        molGroup.rotation.y = t * omega;
+        drawChart_43_2A();
+      };
+    }
+
+    // --- 43.2B: Gerak Vibrasi Harmonik (v) ---
+    function buildSim_43_2B() {
+      const atom1 = createHyperSphere(0.58, 0x38BDF8, { metalness: 0.45, roughness: 0.18 });
+      const atom2 = createHyperSphere(0.68, 0xF87171, { metalness: 0.35, roughness: 0.16 });
+      const spring = createHelixMesh(10, 0.25, 0.048, 0x34D399);
+      spring.rotation.z = Math.PI / 2;
+
+      simGroup.add(atom1, atom2, spring);
+      addLabel(atom1, 'Atom m₁', '#355C7D', new THREE.Vector3(0, 0.92, 0));
+      addLabel(atom2, 'Atom m₂', '#B84A39', new THREE.Vector3(0, 1.02, 0));
+      addLabel(spring, 'Pegas Efektif (k)', '#2E5A44', new THREE.Vector3(0, -0.68, 0));
+
+      currentAnimator = (t) => {
+        const v = state.params.quantumV;
+        const kNorm = state.params.springK / 1850;
+        const freq = Math.sqrt(kNorm) * 4.5;
+        const amp = Math.sqrt(v + 0.5) * 0.28;
+        const disp = Math.sin(t * freq) * amp;
+
+        const leftX = -1.35 - disp * 1.14;
+        const rightX = 1.05 + disp * 0.86;
+        atom1.position.set(leftX, 0, 0);
+        atom2.position.set(rightX, 0, 0);
+
+        const len = rightX - leftX;
+        spring.position.set((leftX + rightX) / 2, 0, 0);
+        spring.scale.set(1, len, 1);
+        drawChart_43_2B();
+      };
+    }
+
+    // --- 43.2C: Spektrum Vibrasi-Rotasi & Efek Rumah Kaca CO2 ---
+    function buildSim_43_2C() {
+      const co2Group = new THREE.Group();
+      const cAtom = createHyperSphere(0.55, 0x475569, { metalness: 0.55, roughness: 0.2 });
+      const oLeft = createHyperSphere(0.52, 0xEF4444, { metalness: 0.35, roughness: 0.16 });
+      const oRight = createHyperSphere(0.52, 0xEF4444, { metalness: 0.35, roughness: 0.16 });
+      const bondL = createHyperCylinder(0.09, 0.09, 1, 0xD4AF37, { metalness: 0.8 });
+      const bondR = createHyperCylinder(0.09, 0.09, 1, 0xD4AF37, { metalness: 0.8 });
+
+      co2Group.add(cAtom, oLeft, oRight, bondL, bondR);
+      simGroup.add(co2Group);
+
+      const irWaveGroup = new THREE.Group();
+      const irSpheres = [];
+      for (let i = 0; i < 14; i++) {
+        const s = createHyperSphere(0.11, 0xFB7185, { emissive: 0xE11D48, emissiveIntensity: 0.85 });
+        irWaveGroup.add(s);
+        irSpheres.push(s);
+      }
+      simGroup.add(irWaveGroup);
+
+      addLabel(cAtom, 'Molekul CO₂', '#2D2922', new THREE.Vector3(0, 1.15, 0));
+      addLabel(oLeft, 'Oksigen (O)', '#B84A39', new THREE.Vector3(0, 0.85, 0));
+      addLabel(irSpheres[7], 'Radiasi Inframerah Bumi (IR)', '#B84A39', new THREE.Vector3(1.5, 0, 0));
+
+      currentAnimator = (t) => {
+        const active = state.params.irActive;
+        irWaveGroup.visible = active;
+        const vibAmp = active ? 0.35 : 0.05;
+        const bendY = active ? Math.sin(t * 7) * 0.28 : 0;
+        const stretch = Math.cos(t * 7) * vibAmp;
+
+        oLeft.position.set(-1.55 - stretch, bendY, 0);
+        oRight.position.set(1.55 + stretch, bendY, 0);
+        cAtom.position.set(0, -bendY * 0.5, 0);
+
+        alignCylinderBetween(bondL, cAtom.position, oLeft.position);
+        alignCylinderBetween(bondR, cAtom.position, oRight.position);
+
+        if (active) {
+          co2Group.rotation.y = Math.sin(t * 1.5) * 0.4;
+          irSpheres.forEach((s, idx) => {
+            const prog = ((t * 1.4 + idx * 0.07) % 1);
+            const y = -2.2 + prog * 2.2;
+            s.position.set(Math.sin(prog * Math.PI * 6) * 0.35, y, 0);
+            s.visible = y < -0.1;
+          });
+        }
+        drawChart_43_2C();
+      };
+    }
+
+    // --- 43.3A: Kristal Ionik NaCl (Kisi Kubus 3x3x3 Rasio Ionik Akurat) ---
+    function buildSim_43_3A() {
+      const crystalGroup = new THREE.Group();
+      const ions = [];
+      const struts = [];
+      let centerNa = null;
+      let neighborCl = null;
+
+      for (let x = -1; x <= 1; x++) {
+        for (let y = -1; y <= 1; y++) {
+          for (let z = -1; z <= 1; z++) {
+            const isNa = (Math.abs(x + y + z) % 2 === 0);
+            const isCenter = (x === 0 && y === 0 && z === 0);
+            const isNearest = (Math.abs(x) + Math.abs(y) + Math.abs(z) === 1);
+
+            // Rasio jari-jari ionik Na+ (0.098 nm) : Cl- (0.181 nm) ≈ 0.56
+            const rad = isNa ? 0.25 : 0.44;
+            const col = isNa ? 0xF97316 : 0x14B8A6;
+            const sphere = createHyperSphere(rad, col, {
+              metalness: isNa ? 0.5 : 0.25,
+              roughness: 0.16,
+              emissive: isNa ? 0x7C2D12 : 0x115E59,
+              emissiveIntensity: isCenter || isNearest ? 0.35 : 0.15
+            });
+            sphere.userData = { grid: new THREE.Vector3(x, y, z), isCenter, isNearest };
+            crystalGroup.add(sphere);
+            ions.push(sphere);
+
+            if (isCenter) centerNa = sphere;
+            if (x === 1 && y === 0 && z === 0) neighborCl = sphere;
+          }
+        }
+      }
+
+      for (let i = 0; i < ions.length; i++) {
+        for (let j = i + 1; j < ions.length; j++) {
+          const d = ions[i].userData.grid.distanceTo(ions[j].userData.grid);
+          if (Math.abs(d - 1.0) < 0.01) {
+            const isCoreBond = ions[i].userData.isCenter || ions[j].userData.isCenter;
+            const cyl = createHyperCylinder(
+              isCoreBond ? 0.042 : 0.02,
+              isCoreBond ? 0.042 : 0.02,
+              1,
+              isCoreBond ? 0xFBBF24 : 0x94A3B8,
+              { metalness: 0.75, transparent: !isCoreBond, opacity: isCoreBond ? 1.0 : 0.5 }
+            );
+            crystalGroup.add(cyl);
+            struts.push({ cyl, a: ions[i], b: ions[j] });
+          }
+        }
+      }
+
+      simGroup.add(crystalGroup);
+      if (centerNa) addLabel(centerNa, 'Ion Pusat Na⁺', '#B84A39', new THREE.Vector3(0, 0.7, 0));
+      if (neighborCl) addLabel(neighborCl, '6 Tetangga Terdekat Cl⁻', '#2E5A44', new THREE.Vector3(0.85, 0.65, 0));
+
+      currentAnimator = (t) => {
+        const sp = 1.38 * state.params.latticeScale;
+        if (state.autoRotate) crystalGroup.rotation.y = t * 0.28;
+        ions.forEach(ion => {
+          ion.position.copy(ion.userData.grid).multiplyScalar(sp);
+          if (state.params.highlightNeighbors && !ion.userData.isCenter && !ion.userData.isNearest) {
+            ion.material.transparent = true;
+            ion.material.opacity = 0.28;
+            if (ion.userData.outlineMesh) {
+              ion.userData.outlineMesh.material.transparent = true;
+              ion.userData.outlineMesh.material.opacity = 0.25;
+            }
+          } else {
+            ion.material.transparent = false;
+            ion.material.opacity = 1.0;
+            if (ion.userData.outlineMesh) {
+              ion.userData.outlineMesh.material.transparent = false;
+              ion.userData.outlineMesh.material.opacity = 0.92;
+            }
+          }
+        });
+        struts.forEach(s => alignCylinderBetween(s.cyl, s.a.position, s.b.position));
+      };
+    }
+
+    // --- 43.3B: Padatan Kovalen (Intan, Grafit, Buckyball C60) ---
+    function buildSim_43_3B() {
+      const carbonGroup = new THREE.Group();
+      const type = state.params.carbonType;
+
+      if (type === 'diamond') {
+        const pts = [
+          [0, 0, 0],
+          [1, 1, 1], [1, -1, -1], [-1, 1, -1], [-1, -1, 1],
+          [2, 2, 0], [2, 0, 2], [0, 2, 2],
+          [-2, -2, 0], [-2, 0, -2], [0, -2, -2]
+        ];
+        const nodes = pts.map((p, i) => {
+          const s = createHyperSphere(0.28, i === 0 ? 0x34D399 : 0x38BDF8, {
+            metalness: 0.35,
+            roughness: 0.1,
+            clearcoat: 1.0,
+            emissive: i === 0 ? 0x065F46 : 0x075985,
+            emissiveIntensity: 0.3
+          });
+          s.position.set(p[0] * 0.85, p[1] * 0.85, p[2] * 0.85);
+          carbonGroup.add(s);
+          return s;
+        });
+
+        for (let i = 0; i < nodes.length; i++) {
+          for (let j = i + 1; j < nodes.length; j++) {
+            if (nodes[i].position.distanceTo(nodes[j].position) < 1.65) {
+              const bond = createHyperCylinder(0.065, 0.065, 1, 0xE2E8F0, { metalness: 0.65, roughness: 0.15 });
+              alignCylinderBetween(bond, nodes[i].position, nodes[j].position);
+              carbonGroup.add(bond);
+            }
+          }
+        }
+        addLabel(nodes[0], 'Atom C Pusat (Tetrahedral 109,5°)', '#2E5A44', new THREE.Vector3(0, 0.78, 0));
+        addLabel(nodes[1], 'Ikatan Kovalen Kuat (7,37 eV)', '#355C7D', new THREE.Vector3(0.7, 0.55, 0));
+      } else if (type === 'graphite') {
+        const layers = [];
+        [-0.95, 0.95].forEach((yPos, lIdx) => {
+          const layer = new THREE.Group();
+          const atoms = [];
+          for (let r = -1; r <= 1; r++) {
+            for (let c = -1; c <= 1; c++) {
+              const hx = (c + r * 0.5) * 1.3;
+              const hz = r * 1.12;
+              [[0, 0], [0.65, 0.37]].forEach(([ox, oz]) => {
+                const a = createHyperSphere(0.22, lIdx === 0 ? 0x94A3B8 : 0x64748B, { metalness: 0.7, roughness: 0.22 });
+                a.position.set(hx + ox - 0.3, 0, hz + oz - 0.2);
+                layer.add(a);
+                atoms.push(a);
+              });
+            }
+          }
+          for (let i = 0; i < atoms.length; i++) {
+            for (let j = i + 1; j < atoms.length; j++) {
+              if (atoms[i].position.distanceTo(atoms[j].position) < 0.85) {
+                const b = createHyperCylinder(0.045, 0.045, 1, 0xFBBF24, { metalness: 0.8 });
+                alignCylinderBetween(b, atoms[i].position, atoms[j].position);
+                layer.add(b);
+              }
+            }
+          }
+          layer.position.y = yPos;
+          carbonGroup.add(layer);
+          layers.push(layer);
+        });
+        addLabel(layers[0], 'Lapisan Heksagonal 120° (Mudah Bergeser)', '#2D2922', new THREE.Vector3(0, 0.65, 0));
+        addLabel(layers[1], 'Gaya Antarlapisan Lemah', '#8C6218', new THREE.Vector3(0, -0.65, 0));
+
+        currentAnimator = (t) => {
+          layers[0].position.x = Math.sin(t * 2.0) * 0.55;
+          layers[1].position.x = -Math.sin(t * 2.0) * 0.55;
+          if (state.autoRotate) carbonGroup.rotation.y = Math.sin(t * 0.4) * 0.35;
+        };
+        simGroup.add(carbonGroup);
+        return;
+      } else {
+        const icoGeo = new THREE.IcosahedronGeometry(1.9, 1);
+        const posAttr = icoGeo.attributes.position;
+        const uniquePts = [];
+        for (let i = 0; i < posAttr.count; i++) {
+          const v = new THREE.Vector3().fromBufferAttribute(posAttr, i);
+          if (!uniquePts.some(u => u.distanceTo(v) < 0.1)) uniquePts.push(v);
+        }
+        const spheres = uniquePts.map(p => {
+          const s = createHyperSphere(0.16, 0x38BDF8, { metalness: 0.6, roughness: 0.15 });
+          s.position.copy(p);
+          carbonGroup.add(s);
+          return s;
+        });
+        for (let i = 0; i < spheres.length; i++) {
+          for (let j = i + 1; j < spheres.length; j++) {
+            if (spheres[i].position.distanceTo(spheres[j].position) < 1.15) {
+              const b = createHyperCylinder(0.035, 0.035, 1, 0xE2E8F0, { metalness: 0.7 });
+              alignCylinderBetween(b, spheres[i].position, spheres[j].position);
+              carbonGroup.add(b);
+            }
+          }
+        }
+        addLabel(spheres[0], 'Sangkar Karbon C₆₀ (Buckyball)', '#355C7D', new THREE.Vector3(0, 0.72, 0));
+      }
+
+      simGroup.add(carbonGroup);
+      currentAnimator = (t) => {
+        if (state.autoRotate) {
+          carbonGroup.rotation.y = t * 0.42;
+          carbonGroup.rotation.x = Math.sin(t * 0.3) * 0.2;
+        }
+      };
+    }
+
+    // --- 43.3C: Padatan Logam & Lautan Elektron ---
+    function buildSim_43_3C() {
+      const ions = [];
+      const electrons = [];
+
+      for (let x = -1; x <= 1; x++) {
+        for (let y = -1; y <= 1; y++) {
+          for (let z = -0.5; z <= 0.5; z += 1) {
+            const ion = createHyperSphere(0.36, 0xD97B48, { metalness: 0.85, roughness: 0.16, emissive: 0x5C2409, emissiveIntensity: 0.25 });
+            ion.userData = { baseX: x * 1.45, baseY: y * 1.25, baseZ: z * 1.45, row: y };
+            simGroup.add(ion);
+            ions.push(ion);
+          }
+        }
+      }
+
+      for (let i = 0; i < 48; i++) {
+        const el = createHyperSphere(0.10, 0x38BDF8, { emissive: 0x0284C7, emissiveIntensity: 0.85 });
+        el.userData = {
+          pos: new THREE.Vector3((Math.random() - 0.5) * 4.4, (Math.random() - 0.5) * 3.2, (Math.random() - 0.5) * 2.4),
+          vel: new THREE.Vector3((Math.random() - 0.5) * 3.6, (Math.random() - 0.5) * 3.6, (Math.random() - 0.5) * 3.6)
+        };
+        simGroup.add(el);
+        electrons.push(el);
+      }
+
+      addLabel(ions[4], 'Kisi Ion Logam Tembaga (+)', '#B84A39', new THREE.Vector3(0, 0.68, 0));
+      addLabel(electrons[0], 'Lautan Elektron Bebas (e⁻)', '#355C7D', new THREE.Vector3(0, -0.45, 0));
+
+      currentAnimator = (t) => {
+        const shear = state.params.shearStress;
+        ions.forEach((ion, idx) => {
+          const shiftX = ion.userData.row * shear * 0.95;
+          ion.position.set(
+            ion.userData.baseX + shiftX + Math.sin(t * 6 + idx) * 0.03,
+            ion.userData.baseY + Math.cos(t * 6 + idx) * 0.03,
+            ion.userData.baseZ
+          );
+        });
+
+        electrons.forEach(el => {
+          el.userData.pos.addScaledVector(el.userData.vel, 0.016);
+          if (Math.abs(el.userData.pos.x) > 2.3) el.userData.vel.x *= -1;
+          if (Math.abs(el.userData.pos.y) > 1.7) el.userData.vel.y *= -1;
+          if (Math.abs(el.userData.pos.z) > 1.3) el.userData.vel.z *= -1;
+          el.position.copy(el.userData.pos);
+          el.position.x += (el.position.y / 1.25) * shear * 0.7;
+        });
+      };
+    }
+
+    // --- 43.3D: Difraksi Sinar-X & Hukum Bragg (2d sin θ = nλ) ---
+    function buildSim_43_3D() {
+      const planeGroup = new THREE.Group();
+      const planes = [];
+      const planeAtoms = [[], [], []];
+
+      // 3 Bidang kristal atom sejajar
+      for (let p = 0; p < 3; p++) {
+        const sheet = createHyperBox(5.2, 0.04, 2.6, 0x38BDF8, {
+          transparent: true,
+          opacity: 0.18,
+          edgeHex: 0x7DD3FC
+        });
+        planeGroup.add(sheet);
+        planes.push(sheet);
+
+        for (let ix = -2; ix <= 2; ix++) {
+          for (let iz = -1; iz <= 1; iz++) {
+            const isTarget = (ix === 0 && iz === 0 && p < 2);
+            const atom = createHyperSphere(
+              isTarget ? 0.22 : 0.17,
+              isTarget ? 0x34D399 : 0x38BDF8,
+              {
+                metalness: 0.45,
+                roughness: 0.16,
+                emissive: isTarget ? 0x065F46 : 0x0C4A6E,
+                emissiveIntensity: isTarget ? 0.5 : 0.2
+              }
+            );
+            atom.userData = { ix, iz };
+            planeGroup.add(atom);
+            planeAtoms[p].push(atom);
+          }
+        }
+      }
+      simGroup.add(planeGroup);
+
+      // Berkas Sinar-X Datang & Terdifraksi (Sinar 1 pada bidang atas, Sinar 2 pada bidang kedua)
+      const rayIn1 = createHyperCylinder(0.036, 0.036, 1, 0xF87171, { emissive: 0xDC2626, emissiveIntensity: 0.65 });
+      const rayOut1 = createHyperCylinder(0.036, 0.036, 1, 0xF87171, { emissive: 0xDC2626, emissiveIntensity: 0.65 });
+      const rayIn2Main = createHyperCylinder(0.036, 0.036, 1, 0xFB7185, { emissive: 0xE11D48, emissiveIntensity: 0.55 });
+      const rayOut2Main = createHyperCylinder(0.036, 0.036, 1, 0xFB7185, { emissive: 0xE11D48, emissiveIntensity: 0.55 });
+
+      // Segmen beda lintasan ekstra Δs = 2d sin θ (disorot warna emas terang)
+      const extraPathIn = createHyperCylinder(0.052, 0.052, 1, 0xFBBF24, { emissive: 0xD97706, emissiveIntensity: 0.85 });
+      const extraPathOut = createHyperCylinder(0.052, 0.052, 1, 0xFBBF24, { emissive: 0xD97706, emissiveIntensity: 0.85 });
+
+      // Garis proyeksi tegak lurus dari atom bidang atas ke sinar bawah
+      const perpIn = createHyperCylinder(0.018, 0.018, 1, 0xCBD5E1, { transparent: true, opacity: 0.7 });
+      const perpOut = createHyperCylinder(0.018, 0.018, 1, 0xCBD5E1, { transparent: true, opacity: 0.7 });
+
+      // Penanda jarak antarbidang d di sisi kiri
+      const dMarker = createHyperCylinder(0.025, 0.025, 1, 0x34D399, { emissive: 0x059669, emissiveIntensity: 0.5 });
+
+      // Detektor Sinar-X di sisi kanan atas
+      const detector = createHyperBox(0.32, 0.75, 0.9, 0x475569, { metalness: 0.75, roughness: 0.2, edgeHex: 0x94A3B8 });
+
+      simGroup.add(rayIn1, rayOut1, rayIn2Main, rayOut2Main, extraPathIn, extraPathOut, perpIn, perpOut, dMarker, detector);
+
+      // Pulsa paket gelombang sinar-X bergerak di sepanjang berkas
+      const wavePulses = [];
+      for (let i = 0; i < 10; i++) {
+        const p1 = createHyperSphere(0.075, 0xFEF08A, { emissive: 0xF59E0B, emissiveIntensity: 0.95 });
+        const p2 = createHyperSphere(0.075, 0xFEF08A, { emissive: 0xF59E0B, emissiveIntensity: 0.95 });
+        simGroup.add(p1, p2);
+        wavePulses.push({ p1, p2, phase: i / 10 });
+      }
+
+      addLabel(planes[0], 'Bidang Atom Kristal 1', '#355C7D', new THREE.Vector3(-2.1, 0.28, 0));
+      addLabel(dMarker, 'Jarak Antarbidang (d)', '#2E5A44', new THREE.Vector3(-0.75, 0, 0));
+      addLabel(extraPathOut, 'Beda Lintasan Δs = 2d sin θ', '#8C6218', new THREE.Vector3(0.45, -0.45, 0));
+      addLabel(detector, 'Detektor Sinar-X (2θ)', '#B84A39', new THREE.Vector3(0, 0.65, 0));
+
+      currentAnimator = (t) => {
+        const thetaRad = (state.params.braggTheta * Math.PI) / 180;
+        const dNm = state.params.braggD;
+        const lamNm = state.params.braggLambda;
+        const dVis = dNm * 4.1;
+
+        const yTop = 0.65;
+        const yMid = yTop - dVis;
+        const yBot = yTop - 2 * dVis;
+        const ys = [yTop, yMid, yBot];
+
+        for (let p = 0; p < 3; p++) {
+          planes[p].position.y = ys[p];
+          planeAtoms[p].forEach(a => {
+            a.position.set(a.userData.ix * 1.05, ys[p], a.userData.iz * 0.95);
+          });
+        }
+
+        // Titik hamburan pada bidang 1 (P1) dan bidang 2 (P2)
+        const P1 = new THREE.Vector3(0, yTop, 0);
+        const P2 = new THREE.Vector3(0, yMid, 0);
+
+        const rayLen = 3.35;
+        const dirIn = new THREE.Vector3(Math.cos(thetaRad), -Math.sin(thetaRad), 0);
+        const dirOut = new THREE.Vector3(Math.cos(thetaRad), Math.sin(thetaRad), 0);
+
+        const start1 = P1.clone().addScaledVector(dirIn, -rayLen);
+        const end1 = P1.clone().addScaledVector(dirOut, rayLen);
+        const start2 = P2.clone().addScaledVector(dirIn, -rayLen);
+        const end2 = P2.clone().addScaledVector(dirOut, rayLen);
+
+        // Titik proyeksi tegak lurus Q1 (pada sinar masuk bawah) & Q2 (pada sinar keluar bawah)
+        const extraSegLen = dVis * Math.sin(thetaRad);
+        const Q1 = P2.clone().addScaledVector(dirIn, -extraSegLen);
+        const Q2 = P2.clone().addScaledVector(dirOut, extraSegLen);
+
+        alignCylinderBetween(rayIn1, start1, P1);
+        alignCylinderBetween(rayOut1, P1, end1);
+        alignCylinderBetween(rayIn2Main, start2, Q1);
+        alignCylinderBetween(extraPathIn, Q1, P2);
+        alignCylinderBetween(extraPathOut, P2, Q2);
+        alignCylinderBetween(rayOut2Main, Q2, end2);
+
+        alignCylinderBetween(perpIn, P1, Q1);
+        alignCylinderBetween(perpOut, P1, Q2);
+
+        dMarker.position.set(-2.35, (yTop + yMid) / 2, 0);
+        dMarker.scale.set(1, dVis, 1);
+
+        // Posisi & orientasi detektor tepat di ujung sinar terdifraksi
+        detector.position.copy(end1);
+        detector.rotation.z = thetaRad;
+
+        // Evaluasi kedekatan dengan kondisi Bragg: 2d sin θ = nλ
+        const pathDiff = 2 * dNm * Math.sin(thetaRad);
+        const orderRatio = pathDiff / lamNm;
+        const nearestOrder = Math.max(1, Math.round(orderRatio));
+        const mismatch = Math.abs(orderRatio - nearestOrder);
+        const isConstructive = mismatch < 0.075;
+
+        detector.material.color.setHex(isConstructive ? 0x10B981 : 0x475569);
+        detector.material.emissive.setHex(isConstructive ? 0x059669 : 0x000000);
+        detector.material.emissiveIntensity = isConstructive ? 0.85 : 0.0;
+
+        // Animasi pulsa gelombang sinar-X
+        wavePulses.forEach(wp => {
+          const u1 = (t * 0.55 + wp.phase) % 1;
+          if (u1 < 0.5) {
+            const f = u1 * 2;
+            wp.p1.position.lerpVectors(start1, P1, f);
+          } else {
+            const f = (u1 - 0.5) * 2;
+            wp.p1.position.lerpVectors(P1, end1, f);
+          }
+
+          // Sinar 2 tertinggal sejauh beda lintasan Δs
+          const u2 = ((t * 0.55 + wp.phase - (extraSegLen / rayLen) * 0.5) + 1) % 1;
+          if (u2 < 0.5) {
+            const f = u2 * 2;
+            wp.p2.position.lerpVectors(start2, P2, f);
+          } else {
+            const f = (u2 - 0.5) * 2;
+            wp.p2.position.lerpVectors(P2, end2, f);
+          }
+        });
+
+        drawChart_43_3D();
+      };
+    }
+
+    // --- 43.5C: Semikonduktor Terdoping (Tipe-n & Tipe-p) ---
+    function buildSim_43_5C() {
+      const isNType = state.params.dopingType === 'ntype';
+      const nodes = [];
+      let impurityAtom = null;
+
+      for (let gx = -1; gx <= 1; gx++) {
+        for (let gy = -1; gy <= 1; gy++) {
+          const isImp = (gx === 0 && gy === 0);
+          const sphere = createHyperSphere(
+            isImp ? 0.44 : 0.36,
+            isImp ? (isNType ? 0xFBBF24 : 0x34D399) : 0x94A3B8,
+            {
+              metalness: 0.65,
+              roughness: 0.16,
+              emissive: isImp ? (isNType ? 0x92400E : 0x065F46) : 0x1E293B,
+              emissiveIntensity: 0.3
+            }
+          );
+          sphere.position.set(gx * 1.75, gy * 1.55, 0);
+          simGroup.add(sphere);
+          nodes.push(sphere);
+          if (isImp) impurityAtom = sphere;
+        }
+      }
+
+      for (let i = 0; i < nodes.length; i++) {
+        for (let j = i + 1; j < nodes.length; j++) {
+          if (nodes[i].position.distanceTo(nodes[j].position) < 1.9) {
+            const b1 = createHyperCylinder(0.032, 0.032, 1, 0xCBD5E1, { metalness: 0.7 });
+            alignCylinderBetween(b1, nodes[i].position, nodes[j].position);
+            b1.position.z += 0.09;
+            simGroup.add(b1);
+
+            const isDeficientBond = !isNType && ((i === 4 && j === 3) || (i === 3 && j === 4));
+            if (!isDeficientBond) {
+              const b2 = createHyperCylinder(0.032, 0.032, 1, 0xCBD5E1, { metalness: 0.7 });
+              alignCylinderBetween(b2, nodes[i].position, nodes[j].position);
+              b2.position.z -= 0.09;
+              simGroup.add(b2);
+            }
+          }
+        }
+      }
+
+      const mobileCarrier = createHyperSphere(
+        0.18,
+        isNType ? 0x38BDF8 : 0xFB7185,
+        { emissive: isNType ? 0x0284C7 : 0xE11D48, emissiveIntensity: 0.85 }
+      );
+      simGroup.add(mobileCarrier);
+
+      addLabel(nodes[0], 'Atom Silikon (Valensi 4)', '#2D2922', new THREE.Vector3(0, -0.68, 0));
+      if (isNType) {
+        addLabel(impurityAtom, 'Atom Donor Arsenik (Valensi 5)', '#8C6218', new THREE.Vector3(0, 0.78, 0));
+        addLabel(mobileCarrier, 'Elektron Ekstra Hampir Bebas (E_d)', '#355C7D', new THREE.Vector3(0, 0.5, 0));
+      } else {
+        addLabel(impurityAtom, 'Atom Akseptor Indium (Valensi 3)', '#2E5A44', new THREE.Vector3(0, 0.78, 0));
+        addLabel(mobileCarrier, 'Lubang / Hole Bermuatan +e (E_a)', '#B84A39', new THREE.Vector3(0, -0.5, 0));
+      }
+
+      currentAnimator = (t) => {
+        if (isNType) {
+          mobileCarrier.position.set(Math.cos(t * 2.2) * 1.4, Math.sin(t * 1.7) * 1.2, 0.45);
+        } else {
+          const jump = Math.floor(t * 1.5) % 4;
+          const spots = [[-0.85, 0], [0, 0.75], [0.85, 0], [0, -0.75]];
+          mobileCarrier.position.set(spots[jump][0], spots[jump][1], 0.35);
+        }
+      };
+    }
+
+    // --- 43.7A: Dioda Sambungan p-n ---
+    function buildSim_43_7A() {
+      const pBlock = createHyperBox(2.5, 2.2, 1.5, 0xF59E0B, { transparent: true, opacity: 0.32, edgeHex: 0xFCD34D });
+      pBlock.position.x = -1.65;
+      const nBlock = createHyperBox(2.5, 2.2, 1.5, 0x38BDF8, { transparent: true, opacity: 0.32, edgeHex: 0x7DD3FC });
+      nBlock.position.x = 1.65;
+      const depBlock = createHyperBox(0.8, 2.24, 1.54, 0xF43F5E, { transparent: true, opacity: 0.28, edgeHex: 0xFDA4AF });
+
+      simGroup.add(pBlock, nBlock, depBlock);
+
+      const fixedIons = [];
+      for (let r = -1; r <= 1; r++) {
+        const negIon = createHyperSphere(0.16, 0x38BDF8, { metalness: 0.5 });
+        negIon.position.set(-0.22, r * 0.65, 0.2);
+        const posIon = createHyperSphere(0.16, 0xFB7185, { metalness: 0.5 });
+        posIon.position.set(0.22, r * 0.65, 0.2);
+        simGroup.add(negIon, posIon);
+        fixedIons.push({ negIon, posIon });
+      }
+
+      const mobileCarriers = [];
+      for (let i = 0; i < 8; i++) {
+        const hole = createHyperSphere(0.13, 0xFB7185, { emissive: 0xE11D48, emissiveIntensity: 0.6 });
+        const elec = createHyperSphere(0.13, 0x38BDF8, { emissive: 0x0284C7, emissiveIntensity: 0.6 });
+        simGroup.add(hole, elec);
+        mobileCarriers.push({ hole, elec, phase: i * 0.78, y: ((i % 4) - 1.5) * 0.45 });
+      }
+
+      addLabel(pBlock, 'Wilayah Tipe-p (Mayoritas Hole)', '#8C6218', new THREE.Vector3(-0.3, 1.38, 0));
+      addLabel(nBlock, 'Wilayah Tipe-n (Mayoritas Elektron)', '#355C7D', new THREE.Vector3(0.3, 1.38, 0));
+      addLabel(depBlock, 'Daerah Pengosongan (Depletion)', '#B84A39', new THREE.Vector3(0, -1.38, 0));
+
+      currentAnimator = (t) => {
+        const vBias = state.params.biasVoltage;
+        const depWidth = Math.max(0.22, 0.85 - vBias * 0.65);
+        depBlock.scale.x = depWidth / 0.8;
+
+        fixedIons.forEach(pair => {
+          pair.negIon.position.x = -depWidth * 0.28;
+          pair.posIon.position.x = depWidth * 0.28;
+        });
+
+        const flowSpeed = vBias > 0.15 ? vBias * 2.8 : 0.0;
+        mobileCarriers.forEach(mc => {
+          if (flowSpeed > 0) {
+            const pProg = ((t * flowSpeed + mc.phase) % 1);
+            mc.hole.position.set(-2.7 + pProg * 5.4, mc.y, 0.45);
+            mc.elec.position.set(2.7 - pProg * 5.4, -mc.y, -0.45);
+          } else {
+            const edge = depWidth * 0.5 + 0.35;
+            mc.hole.position.set(-edge - Math.abs(Math.sin(t * 2 + mc.phase)) * 1.5, mc.y, 0.45);
+            mc.elec.position.set(edge + Math.abs(Math.cos(t * 2 + mc.phase)) * 1.5, -mc.y, -0.45);
+          }
+        });
+        drawChart_43_7A();
+      };
+    }
+
+    // --- 43.7B: LED & Sel Surya Fotovoltaik ---
+    function buildSim_43_7B() {
+      const isLED = state.params.optoMode === 'led';
+      const eg = state.params.bandGapEg;
+      const gapSpace = 0.6 + (eg - 1.2) * 0.65;
+
+      const condBand = createHyperBox(3.8, 1.1, 1.8, 0xFBBF24, { transparent: true, opacity: 0.35, edgeHex: 0xFDE68A });
+      condBand.position.y = 0.75 + gapSpace * 0.45;
+      const valBand = createHyperBox(3.8, 1.1, 1.8, 0x38BDF8, { transparent: true, opacity: 0.35, edgeHex: 0xBAE6FD });
+      valBand.position.y = -0.75 - gapSpace * 0.45;
+      simGroup.add(condBand, valBand);
+
+      const electron = createHyperSphere(0.18, 0x38BDF8, { emissive: 0x0284C7, emissiveIntensity: 0.85 });
+      const hole = createHyperSphere(0.19, 0xFB7185, { emissive: 0xE11D48, emissiveIntensity: 0.85 });
+      simGroup.add(electron, hole);
+
+      const photonColor = eg < 1.7 ? 0xF43F5E : (eg < 2.1 ? 0xFB923C : (eg < 2.5 ? 0x34D399 : 0x60A5FA));
+      const photonSpheres = [];
+      for (let i = 0; i < 10; i++) {
+        const ps = createHyperSphere(0.11, photonColor, { emissive: photonColor, emissiveIntensity: 0.9 });
+        simGroup.add(ps);
+        photonSpheres.push(ps);
+      }
+
+      addLabel(condBand, 'Pita Konduksi', '#8C6218', new THREE.Vector3(-1.8, 0.58, 0));
+      addLabel(valBand, 'Pita Valensi', '#355C7D', new THREE.Vector3(-1.8, -0.58, 0));
+      addLabel(photonSpheres[5], isLED ? `Foton Emisi (hf = ${eg.toFixed(1)} eV)` : `Foton Masuk (hf = ${eg.toFixed(1)} eV)`, '#2E5A44', new THREE.Vector3(1.6, 0.38, 0));
+
+      currentAnimator = (t) => {
+        const cycle = (t * 0.55) % 1;
+        const topY = condBand.position.y;
+        const botY = valBand.position.y;
+
+        if (isLED) {
+          if (cycle < 0.45) {
+            const p = cycle / 0.45;
+            electron.position.set(0, topY - p * (topY - botY), 0.3);
+            hole.position.set(0, botY, 0.3);
+            hole.visible = true;
+            photonSpheres.forEach(s => s.visible = false);
+          } else {
+            const p = (cycle - 0.45) / 0.55;
+            electron.position.set(0, botY, 0.3);
+            hole.visible = false;
+            photonSpheres.forEach((s, idx) => {
+              s.visible = true;
+              const x = p * 3.2 + idx * 0.12;
+              s.position.set(x, Math.sin(x * 5 - t * 10) * 0.25, 0.3);
+            });
+          }
+        } else {
+          if (cycle < 0.45) {
+            const p = cycle / 0.45;
+            electron.position.set(0, botY, 0.3);
+            hole.visible = false;
+            photonSpheres.forEach((s, idx) => {
+              s.visible = true;
+              const x = -3.2 + p * 3.0 - idx * 0.1;
+              s.position.set(x, Math.sin(x * 5 - t * 10) * 0.25, 0.3);
+            });
+          } else {
+            const p = (cycle - 0.45) / 0.55;
+            photonSpheres.forEach(s => s.visible = false);
+            electron.position.set(p * 1.4, botY + p * (topY - botY), 0.3);
+            hole.position.set(-p * 1.4, botY, 0.3);
+            hole.visible = true;
+          }
+        }
+      };
+    }
+
+    // --- 43.7C: Transistor MOSFET ---
+    function buildSim_43_7C() {
+      const pSub = createHyperBox(5.6, 1.4, 2.2, 0xD97706, { roughness: 0.3, edgeHex: 0xFCD34D });
+      pSub.position.y = -0.8;
+      const sourceN = createHyperBox(1.3, 0.75, 2.22, 0x0284C7, { roughness: 0.25, edgeHex: 0x7DD3FC });
+      sourceN.position.set(-2.0, -0.45, 0);
+      const drainN = createHyperBox(1.3, 0.75, 2.22, 0x0284C7, { roughness: 0.25, edgeHex: 0x7DD3FC });
+      drainN.position.set(2.0, -0.45, 0);
+      const channelN = createHyperBox(2.7, 0.42, 2.22, 0x38BDF8, { roughness: 0.25, edgeHex: 0xBAE6FD });
+      channelN.position.set(0, -0.28, 0);
+      const depZone = createHyperBox(2.8, 0.35, 2.24, 0xE11D48, { transparent: true, opacity: 0.78, edgeHex: 0xFDA4AF });
+      depZone.position.set(0, -0.62, 0);
+
+      const oxide = createHyperBox(5.2, 0.2, 2.22, 0x10B981, { roughness: 0.15, clearcoat: 0.9, edgeHex: 0xA7F3D0 });
+      oxide.position.set(0, 0.03, 0);
+
+      const mSource = createHyperBox(0.9, 0.35, 1.4, 0xE2E8F0, { metalness: 0.92, roughness: 0.12 });
+      mSource.position.set(-2.0, 0.3, 0);
+      const mGate = createHyperBox(1.8, 0.35, 1.4, 0xFBBF24, { metalness: 0.92, roughness: 0.12 });
+      mGate.position.set(0, 0.3, 0);
+      const mDrain = createHyperBox(0.9, 0.35, 1.4, 0xE2E8F0, { metalness: 0.92, roughness: 0.12 });
+      mDrain.position.set(2.0, 0.3, 0);
+
+      simGroup.add(pSub, sourceN, drainN, channelN, depZone, oxide, mSource, mGate, mDrain);
+
+      const streamElectrons = [];
+      for (let i = 0; i < 16; i++) {
+        const el = createHyperSphere(0.09, 0xFEF08A, { emissive: 0xEAB308, emissiveIntensity: 0.95 });
+        simGroup.add(el);
+        streamElectrons.push({ mesh: el, offset: i / 16, lane: (i % 3) - 1 });
+      }
+
+      addLabel(mSource, 'Source', '#2D2922', new THREE.Vector3(0, 0.45, 0));
+      addLabel(mGate, 'Gate (Kontrol ΔV_SG)', '#B84A39', new THREE.Vector3(0, 0.55, 0));
+      addLabel(mDrain, 'Drain', '#2D2922', new THREE.Vector3(0, 0.45, 0));
+      addLabel(oxide, 'Isolator SiO₂', '#2E5A44', new THREE.Vector3(-2.6, 0.1, 0.8));
+      addLabel(pSub, 'Substrat Tipe-p', '#8C6218', new THREE.Vector3(0, -0.85, 0.9));
+
+      currentAnimator = (t) => {
+        const vGate = state.params.gateVoltage;
+        const depThickness = Math.max(0.08, 0.42 - vGate * 0.085);
+        depZone.scale.y = depThickness / 0.35;
+        depZone.position.y = -0.52 - depThickness * 0.4;
+
+        const speed = 0.25 + vGate * 0.55;
+        streamElectrons.forEach(se => {
+          const p = (t * speed + se.offset) % 1;
+          const x = -2.2 + p * 4.4;
+          const activeLanes = vGate < 0.8 ? 1 : (vGate < 2.2 ? 2 : 3);
+          const laneIdx = Math.abs(se.lane);
+          se.mesh.visible = laneIdx < activeLanes;
+          se.mesh.position.set(x, -0.22 - laneIdx * 0.09, se.lane * 0.45);
+        });
+      };
+    }
+
+    // --- 43.8A: Efek Meissner & Levitasi Magnetik ---
+    function buildSim_43_8A() {
+      const scCyl = createHyperCylinder(0.95, 0.95, 2.2, 0x1E293B, { metalness: 0.65, roughness: 0.22 });
+      scCyl.position.y = -0.6;
+      simGroup.add(scCyl);
+
+      const magnetGroup = new THREE.Group();
+      const magN = createHyperBox(1.15, 0.32, 0.72, 0xEF4444, { metalness: 0.75, roughness: 0.16 });
+      magN.position.y = 0.16;
+      const magS = createHyperBox(1.15, 0.32, 0.72, 0x3B82F6, { metalness: 0.75, roughness: 0.16 });
+      magS.position.y = -0.16;
+      magnetGroup.add(magN, magS);
+      simGroup.add(magnetGroup);
+
+      const fieldLines = [];
+      for (let i = -3; i <= 3; i++) {
+        if (i === 0) continue;
+        const pts = [];
+        for (let k = 0; k <= 24; k++) {
+          const y = -2.2 + (k / 24) * 3.5;
+          pts.push(new THREE.Vector3(i * 0.28, y, 0));
+        }
+        const tubeGeo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 28, 0.024, 10, false);
+        const tubeMat = new THREE.MeshPhysicalMaterial({ color: 0x34D399, emissive: 0x059669, emissiveIntensity: 0.6, roughness: 0.2 });
+        const mesh = new THREE.Mesh(tubeGeo, tubeMat);
+        simGroup.add(mesh);
+        fieldLines.push({ mesh, baseX: i * 0.28 });
+      }
+
+      addLabel(scCyl, 'Superkonduktor YBCO (T_c = 92 K)', '#2D2922', new THREE.Vector3(-1.45, -0.5, 0));
+      addLabel(magnetGroup, 'Magnet Permanen (Levitasi Meissner)', '#B84A39', new THREE.Vector3(1.55, 0.38, 0));
+
+      currentAnimator = (t) => {
+        const T = state.params.superTemp;
+        const B = state.params.magFieldB;
+        const isSuper = (T < 92) && (B < 1.2);
+
+        scCyl.material.color.setHex(isSuper ? 0x0F766E : 0x475569);
+        scCyl.material.emissive.setHex(isSuper ? 0x115E59 : 0x000000);
+        scCyl.material.emissiveIntensity = isSuper ? 0.45 : 0.0;
+
+        const targetY = isSuper ? (1.45 + Math.sin(t * 3) * 0.08) : 0.68;
+        magnetGroup.position.y += (targetY - magnetGroup.position.y) * 0.12;
+        if (isSuper && state.autoRotate) magnetGroup.rotation.y = t * 0.6;
+
+        fieldLines.forEach(fl => {
+          const pts = [];
+          for (let k = 0; k <= 24; k++) {
+            const y = -2.2 + (k / 24) * 3.5;
+            let x = fl.baseX;
+            if (isSuper && y > -1.85 && y < 0.65) {
+              const dy = (y + 0.6) / 1.25;
+              const bulge = Math.max(0, 1 - dy * dy);
+              const sign = fl.baseX >= 0 ? 1 : -1;
+              x = sign * (Math.abs(fl.baseX) + bulge * (1.2 - Math.abs(fl.baseX) * 0.5));
+            }
+            pts.push(new THREE.Vector3(x, y, 0));
+          }
+          fl.mesh.geometry.dispose();
+          fl.mesh.geometry = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 28, 0.024, 10, false);
+        });
+      };
+    }
+
+    // --- 43.8B: Teori BCS & Pasangan Cooper ---
+    function buildSim_43_8B() {
+      const latticeIons = [];
+      for (let gx = -3; gx <= 3; gx++) {
+        for (let gy = -1; gy <= 1; gy += 2) {
+          const ion = createHyperSphere(0.32, 0xF87171, { metalness: 0.6, roughness: 0.18 });
+          ion.userData = { baseX: gx * 1.15, baseY: gy * 0.95 };
+          simGroup.add(ion);
+          latticeIons.push(ion);
+        }
+      }
+
+      const e1 = createHyperSphere(0.18, 0x38BDF8, { emissive: 0x0284C7, emissiveIntensity: 0.85 });
+      const e2 = createHyperSphere(0.18, 0x38BDF8, { emissive: 0x0284C7, emissiveIntensity: 0.85 });
+      const phononWave = createHyperCylinder(0.055, 0.055, 1, 0x34D399, { transparent: true, opacity: 0.85, emissive: 0x059669, emissiveIntensity: 0.6 });
+      simGroup.add(e1, e2, phononWave);
+
+      addLabel(e1, 'Elektron 1 (Spin ↑)', '#355C7D', new THREE.Vector3(-0.6, 0.58, 0));
+      addLabel(e2, 'Elektron 2 (Spin ↓)', '#355C7D', new THREE.Vector3(0.6, -0.58, 0));
+      addLabel(phononWave, 'Kopling Fonon Kisi (Pasangan Cooper)', '#2E5A44', new THREE.Vector3(0, 0.68, 0));
+
+      currentAnimator = (t) => {
+        const superMode = state.params.cooperTempLow;
+        if (superMode) {
+          const leadX = ((t * 1.8 + 4) % 8) - 4;
+          const trailX = leadX - 1.35;
+          e1.position.set(leadX, Math.sin(t * 4) * 0.15, 0);
+          e2.position.set(trailX, -Math.sin(t * 4) * 0.15, 0);
+          phononWave.visible = true;
+          alignCylinderBetween(phononWave, e1.position, e2.position);
+
+          latticeIons.forEach(ion => {
+            const dist = Math.abs(ion.userData.baseX - leadX);
+            const pull = Math.exp(-dist * dist * 1.5) * 0.25;
+            const signY = ion.userData.baseY > 0 ? -1 : 1;
+            ion.position.set(ion.userData.baseX, ion.userData.baseY + signY * pull, 0);
+          });
+        } else {
+          phononWave.visible = false;
+          e1.position.set(Math.sin(t * 4.5) * 2.5, Math.cos(t * 6.2) * 0.6, 0);
+          e2.position.set(Math.cos(t * 3.8) * 2.5, Math.sin(t * 5.7) * 0.6, 0);
+          latticeIons.forEach((ion, idx) => {
+            ion.position.set(
+              ion.userData.baseX + Math.sin(t * 12 + idx) * 0.14,
+              ion.userData.baseY + Math.cos(t * 11 + idx) * 0.14,
+              0
+            );
+          });
+        }
+      };
+    }
+
+    // =========================================================================
+    // RENDERER 2D LAYAR PENUH HIDPI UNTUK MODUL 43.4 & 43.5/43.6
+    // =========================================================================
+    function prepHiDPICanvas(canvas, ctx, logicalW, logicalH) {
+      const dpr = Math.min(window.devicePixelRatio || 1, 3);
+      if (canvas.width !== Math.floor(logicalW * dpr) || canvas.height !== Math.floor(logicalH * dpr)) {
+        canvas.width = Math.floor(logicalW * dpr);
+        canvas.height = Math.floor(logicalH * dpr);
+      }
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    // --- 43.4A: Diagram 2D Presisi Tinggi Sumur Tingkat Energi & Kurva f(E), g(E), n(E) ---
+    function render2D_43_4A() {
+      const w = full2DCanvas.clientWidth;
+      const h = full2DCanvas.clientHeight;
+      if (w === 0 || h === 0) return;
+      prepHiDPICanvas(full2DCanvas, full2DCtx, w, h);
+      const ctx = full2DCtx;
+      ctx.clearRect(0, 0, w, h);
+
+      const metal = METALS_TABLE[state.params.metalKey];
+      const T = state.params.tempFermi;
+      const maxE = 9.5; // eV
+
+      const padTop = 36, padBot = 46;
+      const plotH = h - padTop - padBot;
+
+      // Panel Kiri: Sumur Potensial Logam & Pengisian Tingkat Kuantum
+      const wellX = Math.max(24, w * 0.06);
+      const wellW = Math.min(185, w * 0.24);
+      ctx.strokeStyle = '#94A3B8';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(wellX, padTop);
+      ctx.lineTo(wellX, padTop + plotH);
+      ctx.lineTo(wellX + wellW, padTop + plotH);
+      ctx.lineTo(wellX + wellW, padTop);
+      ctx.stroke();
+
+      ctx.fillStyle = '#E2E8F0';
+      ctx.font = 'bold 12px "Plus Jakarta Sans"';
+      ctx.textAlign = 'center';
+      ctx.fillText(`Sumur Elektron ${metal.name}`, wellX + wellW / 2, padTop - 12);
+
+      const levels = 28;
+      for (let i = 0; i < levels; i++) {
+        const E = ((i + 0.5) / levels) * maxE;
+        const y = padTop + plotH - (E / maxE) * plotH;
+        const f = T === 0 ? (E <= metal.ef ? 1 : 0) : 1 / (Math.exp((E - metal.ef) / Math.max(0.03, 8.617e-5 * T * 3.5)) + 1);
+        ctx.fillStyle = f > 0.5 ? metal.color : 'rgba(148, 163, 184, 0.16)';
+        ctx.fillRect(wellX + 6, y - 3, (wellW - 12) * Math.max(0.12, f), 5);
+      }
+
+      // Garis horizontal Energi Fermi E_F menyambung dari sumur ke grafik kanan
+      const efY = padTop + plotH - (metal.ef / maxE) * plotH;
+      const chartX = wellX + wellW + 52;
+      const chartW = Math.max(180, w - chartX - 36);
+
+      ctx.save();
+      ctx.setLineDash([6, 4]);
+      ctx.strokeStyle = '#F87171';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(wellX, efY);
+      ctx.lineTo(chartX + chartW, efY);
+      ctx.stroke();
+      ctx.restore();
+
+      ctx.fillStyle = '#FCA5A5';
+      ctx.font = 'bold 11px "JetBrains Mono"';
+      ctx.textAlign = 'left';
+      ctx.fillText(`E_F = ${metal.ef.toFixed(2)} eV`, wellX + 8, efY - 6);
+
+      // Panel Kanan: Grafik f(E) (Hijau) dan n(E) = g(E)f(E) (Emas/Biru) terhadap Energi E vertikal
+      ctx.strokeStyle = '#64748B';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(chartX, padTop);
+      ctx.lineTo(chartX, padTop + plotH);
+      ctx.lineTo(chartX + chartW, padTop + plotH);
+      ctx.stroke();
+
+      ctx.fillStyle = '#CBD5E1';
+      ctx.font = 'bold 12px "Plus Jakarta Sans"';
+      ctx.textAlign = 'center';
+      ctx.fillText(`Distribusi Fermi-Dirac f(E) & Rapat Elektron n(E) pada T = ${T} K`, chartX + chartW / 2, padTop - 12);
+      ctx.fillText('Probabilitas f(E) [0 → 1] & Rapat Relatif n(E)', chartX + chartW / 2, padTop + plotH + 30);
+
+      // Skala sumbu X (0, 0.5, 1.0)
+      [0, 0.5, 1.0].forEach(val => {
+        const px = chartX + val * (chartW * 0.85);
+        ctx.fillStyle = '#94A3B8';
+        ctx.font = '11px "JetBrains Mono"';
+        ctx.fillText(val.toFixed(1), px, padTop + plotH + 15);
+      });
+
+      // Kurva n(E) = g(E) f(E) terisi
+      ctx.beginPath();
+      ctx.moveTo(chartX, padTop + plotH);
+      for (let py = padTop + plotH; py >= padTop; py -= 2) {
+        const E = ((padTop + plotH - py) / plotH) * maxE;
+        const f = T === 0 ? (E <= metal.ef ? 1 : 0) : 1 / (Math.exp((E - metal.ef) / Math.max(0.03, 8.617e-5 * T * 3.5)) + 1);
+        const gNorm = Math.sqrt(E / maxE);
+        const nVal = gNorm * f;
+        ctx.lineTo(chartX + nVal * (chartW * 0.85), py);
+      }
+      ctx.lineTo(chartX, padTop);
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.22)';
+      ctx.fill();
+
+      // Kurva f(E)
+      ctx.strokeStyle = '#34D399';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      for (let py = padTop + plotH; py >= padTop; py -= 2) {
+        const E = ((padTop + plotH - py) / plotH) * maxE;
+        const f = T === 0 ? (E <= metal.ef ? 1 : 0) : 1 / (Math.exp((E - metal.ef) / Math.max(0.03, 8.617e-5 * T * 3.5)) + 1);
+        const px = chartX + f * (chartW * 0.85);
+        if (py === padTop + plotH) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+
+      // Titik f(E_F) = 0.5
+      const halfX = chartX + 0.5 * (chartW * 0.85);
+      ctx.fillStyle = '#F87171';
+      ctx.beginPath();
+      ctx.arc(halfX, efY, 5.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#FAF6EC';
+      ctx.font = 'bold 11px "JetBrains Mono"';
+      ctx.textAlign = 'left';
+      ctx.fillText('f(E_F) = 0,50', halfX + 10, efY + 4);
+
+      // Legenda pojok kanan atas
+      ctx.fillStyle = '#34D399'; ctx.fillRect(chartX + chartW - 145, padTop + 10, 14, 4);
+      ctx.fillStyle = '#E2E8F0'; ctx.font = '11px "Plus Jakarta Sans"';
+      ctx.fillText('f(E) Fermi-Dirac', chartX + chartW - 125, padTop + 15);
+      ctx.fillStyle = '#38BDF8'; ctx.fillRect(chartX + chartW - 145, padTop + 28, 14, 8);
+      ctx.fillStyle = '#E2E8F0';
+      ctx.fillText('n(E) = g(E)·f(E)', chartX + chartW - 125, padTop + 36);
+    }
+
+    // --- 43.4B: Diagram 2D Kuadran Kuantum (nx, ny) & Grafik Rapat Keadaan g(E) ---
+    function render2D_43_4B() {
+      const w = full2DCanvas.clientWidth;
+      const h = full2DCanvas.clientHeight;
+      if (w === 0 || h === 0) return;
+      prepHiDPICanvas(full2DCanvas, full2DCtx, w, h);
+      const ctx = full2DCtx;
+      ctx.clearRect(0, 0, w, h);
+
+      const nF = state.params.fermiRadius;
+      const pad = 44;
+      const leftW = Math.min(h - pad * 2, w * 0.44);
+      const ox = pad + 12;
+      const oy = h - pad;
+
+      // Sumbu nx, ny
+      ctx.strokeStyle = '#94A3B8';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(ox, oy - leftW);
+      ctx.lineTo(ox, oy);
+      ctx.lineTo(ox + leftW, oy);
+      ctx.stroke();
+
+      ctx.fillStyle = '#E2E8F0';
+      ctx.font = 'bold 12px "Plus Jakarta Sans"';
+      ctx.textAlign = 'center';
+      ctx.fillText('Kuadran Ruang Bilangan Kuantum (nₓ, nᵧ)', ox + leftW / 2, pad - 14);
+      ctx.fillText('Bilangan Kuantum nₓ', ox + leftW / 2, oy + 28);
+
+      const step = leftW / 7.5;
+      // Busur kulit ketebalan dn pada jari-jari n_F
+      ctx.strokeStyle = 'rgba(248, 113, 113, 0.45)';
+      ctx.lineWidth = step * 0.65;
+      ctx.beginPath();
+      ctx.arc(ox, oy, nF * step, -Math.PI / 2, 0);
+      ctx.stroke();
+
+      ctx.strokeStyle = '#FBBF24';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(ox, oy, nF * step, -Math.PI / 2, 0);
+      ctx.stroke();
+
+      // Titik-titik keadaan (nx, ny)
+      for (let nx = 1; nx <= 7; nx++) {
+        for (let ny = 1; ny <= 7; ny++) {
+          const r = Math.hypot(nx, ny);
+          const px = ox + nx * step;
+          const py = oy - ny * step;
+          const isOccupied = r <= nF + 0.15;
+          const inShell = Math.abs(r - nF) <= 0.42;
+
+          ctx.fillStyle = inShell ? '#F87171' : (isOccupied ? '#38BDF8' : '#334155');
+          ctx.beginPath();
+          ctx.arc(px, py, inShell ? 5.5 : 4.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // Grafik Kanan: Rapat Keadaan g(E) ∝ √E
+      const gx = ox + leftW + 56;
+      const gw = Math.max(160, w - gx - 32);
+      const gh = leftW;
+
+      ctx.strokeStyle = '#94A3B8';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(gx, oy - gh);
+      ctx.lineTo(gx, oy);
+      ctx.lineTo(gx + gw, oy);
+      ctx.stroke();
+
+      ctx.fillStyle = '#E2E8F0';
+      ctx.fillText('Rapat Keadaan Kuantum g(E) ∝ E^(1/2)', gx + gw / 2, pad - 14);
+      ctx.fillText('Energi Elektron E (eV)', gx + gw / 2, oy + 28);
+
+      const eRatio = (nF * nF) / 42;
+      // Area terisi hingga E_F
+      ctx.beginPath();
+      ctx.moveTo(gx, oy);
+      for (let i = 0; i <= 100; i++) {
+        const frac = (i / 100) * eRatio;
+        ctx.lineTo(gx + frac * gw, oy - Math.sqrt(frac) * (gh * 0.92));
+      }
+      ctx.lineTo(gx + eRatio * gw, oy);
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.25)';
+      ctx.fill();
+
+      // Kurva penuh g(E)
+      ctx.strokeStyle = '#34D399';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      for (let i = 0; i <= 100; i++) {
+        const frac = i / 100;
+        const px = gx + frac * gw;
+        const py = oy - Math.sqrt(frac) * (gh * 0.92);
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+
+      const efPx = gx + eRatio * gw;
+      ctx.setLineDash([5, 4]);
+      ctx.strokeStyle = '#F87171';
+      ctx.beginPath();
+      ctx.moveTo(efPx, oy);
+      ctx.lineTo(efPx, oy - Math.sqrt(eRatio) * (gh * 0.92));
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = '#FCA5A5';
+      ctx.font = 'bold 11px "JetBrains Mono"';
+      ctx.fillText(`E_F (n_F=${nF})`, efPx, oy - Math.sqrt(eRatio) * (gh * 0.92) - 10);
+    }
+
+    // --- 43.5A: Diagram 2D Pembentukan Pita Energi (N Atom) vs Jarak Antaratom r ---
+    function render2D_43_5A() {
+      const w = full2DCanvas.clientWidth;
+      const h = full2DCanvas.clientHeight;
+      if (w === 0 || h === 0) return;
+      prepHiDPICanvas(full2DCanvas, full2DCtx, w, h);
+      const ctx = full2DCtx;
+      ctx.clearRect(0, 0, w, h);
+
+      const padL = 62, padR = 34, padT = 38, padB = 46;
+      const pw = w - padL - padR;
+      const ph = h - padT - padB;
+
+      // Sumbu
+      ctx.strokeStyle = '#94A3B8';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(padL, padT);
+      ctx.lineTo(padL, padT + ph);
+      ctx.lineTo(padL + pw, padT + ph);
+      ctx.stroke();
+
+      ctx.fillStyle = '#E2E8F0';
+      ctx.font = 'bold 12px "Plus Jakarta Sans"';
+      ctx.textAlign = 'center';
+      ctx.fillText(`Pembentukan Pita Energi (N = ${state.params.atomCountN} Atom) sebagai Fungsi Jarak Antaratom r`, padL + pw / 2, padT - 14);
+      ctx.fillText('Jarak Pisah Antaratom r (nm)  [Kiri: Kisi Padat Rapat  |  Kanan: Atom Terisolasi]', padL + pw / 2, padT + ph + 32);
+
+      // Pita 3p (atas), 3s (tumpang tindih di r kecil), 2p, 2s, 1s
+      const bands = [
+        { label: 'Pita 3p', yAtom: 0.16, spreadMax: 0.16, rStart: 0.72, color: '#FBBF24' },
+        { label: 'Pita 3s', yAtom: 0.30, spreadMax: 0.15, rStart: 0.68, color: '#34D399' },
+        { label: 'Pita 2p', yAtom: 0.56, spreadMax: 0.08, rStart: 0.42, color: '#38BDF8' },
+        { label: 'Pita 2s', yAtom: 0.74, spreadMax: 0.05, rStart: 0.34, color: '#818CF8' },
+        { label: 'Pita 1s', yAtom: 0.90, spreadMax: 0.02, rStart: 0.24, color: '#94A3B8' }
+      ];
+
+      const N = state.params.atomCountN;
+      bands.forEach(b => {
+        for (let k = 0; k < N; k++) {
+          const frac = N === 1 ? 0 : (k / (N - 1)) - 0.5;
+          ctx.strokeStyle = b.color;
+          ctx.globalAlpha = N > 12 ? 0.45 : 0.85;
+          ctx.lineWidth = N > 12 ? 1.2 : 1.8;
+          ctx.beginPath();
+          for (let i = 0; i <= 80; i++) {
+            const xNorm = i / 80; // 0 (r=0.15 nm) s.d 1 (r=0.85 nm)
+            const split = xNorm < b.rStart ? Math.pow((b.rStart - xNorm) / b.rStart, 1.35) * b.spreadMax : 0;
+            const y = padT + (b.yAtom + frac * split) * ph;
+            const x = padL + xNorm * pw;
+            if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+        }
+        ctx.globalAlpha = 1.0;
+        ctx.fillStyle = b.color;
+        ctx.font = 'bold 11px "JetBrains Mono"';
+        ctx.textAlign = 'right';
+        ctx.fillText(b.label, padL - 8, padT + b.yAtom * ph + 4);
+      });
+
+      // Garis vertikal jarak r aktif & r0 kesetimbangan (0.37 nm)
+      const rVal = state.params.latticeSpacingR; // 0.15 .. 0.85 nm
+      const xCur = padL + ((rVal - 0.15) / 0.70) * pw;
+      const xR0 = padL + ((0.37 - 0.15) / 0.70) * pw;
+
+      ctx.setLineDash([4, 4]);
+      ctx.strokeStyle = '#94A3B8';
+      ctx.beginPath(); ctx.moveTo(xR0, padT); ctx.lineTo(xR0, padT + ph); ctx.stroke();
+
+      ctx.setLineDash([]);
+      ctx.strokeStyle = '#F87171';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.moveTo(xCur, padT); ctx.lineTo(xCur, padT + ph); ctx.stroke();
+
+      ctx.fillStyle = '#FCA5A5';
+      ctx.font = 'bold 11px "JetBrains Mono"';
+      ctx.textAlign = 'center';
+      ctx.fillText(`r = ${rVal.toFixed(2)} nm`, xCur, padT + 14);
+      ctx.fillStyle = '#CBD5E1';
+      ctx.fillText('r₀ = 0,37 nm', xR0, padT + ph + 15);
+    }
+
+    // --- 43.5B: Diagram 2D Logam vs Isolator vs Semikonduktor ---
+    function render2D_43_5B(t) {
+      const w = full2DCanvas.clientWidth;
+      const h = full2DCanvas.clientHeight;
+      if (w === 0 || h === 0) return;
+      prepHiDPICanvas(full2DCanvas, full2DCtx, w, h);
+      const ctx = full2DCtx;
+      ctx.clearRect(0, 0, w, h);
+
+      const mClass = state.params.materialClass;
+      const T = state.params.tempBand;
+      const eOn = state.params.efieldOn;
+
+      const boxW = Math.min(460, w * 0.72);
+      const boxX = (w - boxW) / 2;
+      const bandH = Math.min(115, h * 0.27);
+      const gapH = mClass === 'metal' ? 0 : (mClass === 'semiconductor' ? 68 : 138);
+      const centerY = h / 2 + 6;
+
+      const condTop = centerY - gapH / 2 - bandH;
+      const valTop = centerY + gapH / 2;
+
+      // Pita Konduksi
+      ctx.fillStyle = 'rgba(251, 191, 36, 0.16)';
+      ctx.strokeStyle = '#FBBF24';
+      ctx.lineWidth = 2;
+      ctx.fillRect(boxX, condTop, boxW, bandH);
+      ctx.strokeRect(boxX, condTop, boxW, bandH);
+
+      // Pita Valensi
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.22)';
+      ctx.strokeStyle = '#38BDF8';
+      ctx.fillRect(boxX, valTop, boxW, bandH);
+      ctx.strokeRect(boxX, valTop, boxW, bandH);
+
+      ctx.fillStyle = '#FDE68A';
+      ctx.font = 'bold 12px "Plus Jakarta Sans"';
+      ctx.textAlign = 'left';
+      ctx.fillText('Pita Konduksi (Keadaan Kosong / Elektron Bebas)', boxX + 10, condTop - 8);
+      ctx.fillStyle = '#BAE6FD';
+      ctx.fillText('Pita Valensi (Elektron Terikat)', boxX + 10, valTop + bandH + 18);
+
+      // Label Celah Energi E_g
+      if (gapH > 0) {
+        ctx.fillStyle = '#FCA5A5';
+        ctx.font = 'bold 12px "JetBrains Mono"';
+        ctx.textAlign = 'center';
+        const egText = mClass === 'semiconductor' ? 'Celah Energi Sempit E_g = 1,14 eV (Si)' : 'Celah Energi Lebar E_g ≈ 6,0 eV (Isolator)';
+        ctx.fillText(egText, w / 2, centerY + 4);
+      } else {
+        ctx.fillStyle = '#6EE7B7';
+        ctx.font = 'bold 12px "JetBrains Mono"';
+        ctx.textAlign = 'center';
+        ctx.fillText('Pita Tumpang Tindih / Terisi Sebagian (E_g = 0 eV)', w / 2, centerY + 4);
+      }
+
+      // Pembawa Muatan Elektron (-e) dan Hole (+e)
+      const excitedCount = mClass === 'metal' ? 14 : (mClass === 'semiconductor' ? Math.floor(T / 55) : 0);
+      for (let i = 0; i < 16; i++) {
+        const isExcited = i < excitedCount;
+        const speedE = (isExcited && eOn) ? -95 : 0;
+        const rawX = ((i * 37 + t * speedE) % (boxW - 24) + (boxW - 24)) % (boxW - 24);
+        const ex = boxX + 12 + rawX;
+        const ey = isExcited
+          ? condTop + 20 + ((i * 29) % (bandH - 36))
+          : valTop + 20 + ((i * 23) % (bandH - 36));
+
+        // Elektron (-e)
+        ctx.fillStyle = '#38BDF8';
+        ctx.beginPath();
+        ctx.arc(ex, ey, 6.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#0F172A';
+        ctx.font = 'bold 10px "JetBrains Mono"';
+        ctx.textAlign = 'center';
+        ctx.fillText('-', ex, ey + 3.5);
+
+        // Hole (+e) di pita valensi jika semikonduktor tereksitasi
+        if (isExcited && mClass === 'semiconductor') {
+          const speedH = eOn ? 65 : 0;
+          const rawHX = ((i * 53 + t * speedH) % (boxW - 24) + (boxW - 24)) % (boxW - 24);
+          const hx = boxX + 12 + rawHX;
+          const hy = valTop + 22 + ((i * 31) % (bandH - 38));
+
+          ctx.strokeStyle = '#FB7185';
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.arc(hx, hy, 6.5, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.fillStyle = '#FDA4AF';
+          ctx.fillText('+', hx, hy + 3.5);
+        }
+      }
+
+      // Panah Arah Medan Listrik E di bagian atas
+      if (eOn) {
+        ctx.strokeStyle = '#F87171';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(boxX + 40, condTop - 26);
+        ctx.lineTo(boxX + boxW - 40, condTop - 26);
+        ctx.lineTo(boxX + boxW - 50, condTop - 31);
+        ctx.moveTo(boxX + boxW - 40, condTop - 26);
+        ctx.lineTo(boxX + boxW - 50, condTop - 21);
+        ctx.stroke();
+        ctx.fillStyle = '#FCA5A5';
+        ctx.font = 'bold 11px "Plus Jakarta Sans"';
+        ctx.textAlign = 'center';
+        ctx.fillText('Arah Medan Listrik E → (Elektron bergerak ke kiri, Hole ke kanan)', w / 2, condTop - 32);
+      }
+    }
+
+    // =========================================================================
+    // GRAFIK 2D MINI OVERLAY HIDPI (TERMASUK TANGGA ENERGI ROTASI ANTI-TUMPANG TINDIH)
+    // =========================================================================
+    const miniCanvas = document.getElementById('mini-chart-canvas');
+    const mCtx = miniCanvas.getContext('2d');
+
+    function prepMiniHiDPI(logicalH) {
+      const logicalW = 264;
+      miniCanvas.style.height = `${logicalH}px`;
+      prepHiDPICanvas(miniCanvas, mCtx, logicalW, logicalH);
+      return { w: logicalW, h: logicalH };
+    }
+
+    function drawChart_43_1A() {
+      const { w, h } = prepMiniHiDPI(132);
+      mCtx.clearRect(0, 0, w, h);
+      mCtx.strokeStyle = '#8C816D'; mCtx.lineWidth = 1.2;
+      mCtx.beginPath(); mCtx.moveTo(26, 12); mCtx.lineTo(26, h - 16); mCtx.moveTo(22, 54); mCtx.lineTo(w - 12, 54); mCtx.stroke();
+
+      mCtx.strokeStyle = '#B84A39'; mCtx.lineWidth = 2.2;
+      mCtx.beginPath();
+      for (let px = 30; px < w - 14; px++) {
+        const r = 0.72 + ((px - 30) / (w - 44)) * 1.8;
+        const u = Math.pow(1 / r, 12) - 2 * Math.pow(1 / r, 6);
+        const py = 54 - u * 48;
+        if (px === 30) mCtx.moveTo(px, Math.max(10, Math.min(h - 10, py)));
+        else mCtx.lineTo(px, Math.max(10, Math.min(h - 10, py)));
+      }
+      mCtx.stroke();
+
+      const rCur = state.params.rDist;
+      const uCur = Math.pow(1 / rCur, 12) - 2 * Math.pow(1 / rCur, 6);
+      const curX = 30 + ((rCur - 0.72) / 1.8) * (w - 44);
+      const curY = Math.max(10, Math.min(h - 10, 54 - uCur * 48));
+      mCtx.fillStyle = '#2E5A44';
+      mCtx.beginPath(); mCtx.arc(curX, curY, 5, 0, Math.PI * 2); mCtx.fill();
+
+      mCtx.fillStyle = '#2D2922'; mCtx.font = 'bold 10px "JetBrains Mono"';
+      mCtx.fillText('U(r)', 4, 18); mCtx.fillText('r₀', 64, 48); mCtx.fillText('r', w - 12, 65);
+    }
+
+    function drawChart_43_1B() {
+      const { w, h } = prepMiniHiDPI(132);
+      mCtx.clearRect(0, 0, w, h);
+      mCtx.strokeStyle = '#8C816D'; mCtx.lineWidth = 1.2;
+      mCtx.beginPath(); mCtx.moveTo(26, 12); mCtx.lineTo(26, h - 14); mCtx.moveTo(22, 44); mCtx.lineTo(w - 12, 44); mCtx.stroke();
+
+      mCtx.strokeStyle = '#B84A39'; mCtx.lineWidth = 2.2;
+      mCtx.beginPath();
+      for (let px = 30; px < w - 14; px++) {
+        const r = 0.12 + ((px - 30) / (w - 44)) * 1.15;
+        const u = 1.5 - 1.44 / r + 0.008 / Math.pow(r, 9);
+        const py = 44 - u * 13;
+        if (px === 30) mCtx.moveTo(px, Math.max(10, Math.min(h - 10, py)));
+        else mCtx.lineTo(px, Math.max(10, Math.min(h - 10, py)));
+      }
+      mCtx.stroke();
+
+      const rCur = state.params.ionDist;
+      const uCur = 1.5 - 1.44 / rCur + 0.008 / Math.pow(rCur, 9);
+      const curX = 30 + ((rCur - 0.12) / 1.15) * (w - 44);
+      const curY = Math.max(10, Math.min(h - 10, 44 - uCur * 13));
+      mCtx.fillStyle = '#2E5A44';
+      mCtx.beginPath(); mCtx.arc(curX, curY, 5, 0, Math.PI * 2); mCtx.fill();
+
+      mCtx.fillStyle = '#2D2922'; mCtx.font = 'bold 10px "JetBrains Mono"';
+      mCtx.fillText('0 eV', 2, 47); mCtx.fillText('-4,2 eV', 36, h - 8);
+    }
+
+    // --- PERBAIKAN KHUSUS TANGGA ENERGI ROTASI (43.2A): JELAS, TAJAM, ANTI-TUMPANG TINDIH ---
+    function drawChart_43_2A() {
+      const { w, h } = prepMiniHiDPI(215);
+      mCtx.clearRect(0, 0, w, h);
+      const Jcur = state.params.quantumJ;
+
+      // Skala vertikal proporsional terpisah agar jarak antar tingkat J=0..5 >= 25 px (tidak pernah berdempetan)
+      const levelYs = [196, 171, 142, 108, 69, 24];
+      for (let J = 0; J <= 5; J++) {
+        const y = levelYs[J];
+        const isSel = J === Jcur;
+        mCtx.strokeStyle = isSel ? '#B84A39' : '#5C5446';
+        mCtx.lineWidth = isSel ? 2.8 : 1.5;
+        mCtx.beginPath();
+        mCtx.moveTo(56, y);
+        mCtx.lineTo(w - 64, y);
+        mCtx.stroke();
+
+        mCtx.fillStyle = isSel ? '#B84A39' : '#2D2922';
+        mCtx.font = isSel ? 'bold 11px "JetBrains Mono"' : '600 10px "JetBrains Mono"';
+        mCtx.textAlign = 'left';
+        mCtx.fillText(`J = ${J}`, 10, y + 3.5);
+
+        mCtx.textAlign = 'right';
+        const eLabel = J === 0 ? '0' : `${J * (J + 1)} E₁`;
+        mCtx.fillText(eLabel, w - 10, y + 3.5);
+      }
+
+      // Panah transisi foton gelombang mikro berikutnya (J -> J+1) jika J < 5
+      if (Jcur < 5) {
+        const yFrom = levelYs[Jcur];
+        const yTo = levelYs[Jcur + 1];
+        const midX = w / 2;
+        mCtx.strokeStyle = '#2E5A44';
+        mCtx.lineWidth = 2;
+        mCtx.beginPath();
+        mCtx.moveTo(midX, yFrom - 2);
+        mCtx.lineTo(midX, yTo + 3);
+        mCtx.lineTo(midX - 4, yTo + 8);
+        mCtx.moveTo(midX, yTo + 3);
+        mCtx.lineTo(midX + 4, yTo + 8);
+        mCtx.stroke();
+
+        mCtx.fillStyle = '#2E5A44';
+        mCtx.font = 'bold 10px "JetBrains Mono"';
+        mCtx.textAlign = 'left';
+        mCtx.fillText(`ΔE=${2 * (Jcur + 1)}E₁`, midX + 8, (yFrom + yTo) / 2 + 3);
+      }
+    }
+
+    function drawChart_43_2B() {
+      const { w, h } = prepMiniHiDPI(165);
+      mCtx.clearRect(0, 0, w, h);
+      const vCur = state.params.quantumV;
+      for (let v = 0; v <= 5; v++) {
+        const y = h - 18 - v * 25;
+        const isSel = v === vCur;
+        mCtx.strokeStyle = isSel ? '#2E5A44' : '#5C5446';
+        mCtx.lineWidth = isSel ? 2.8 : 1.5;
+        mCtx.beginPath(); mCtx.moveTo(54, y); mCtx.lineTo(w - 64, y); mCtx.stroke();
+
+        mCtx.fillStyle = isSel ? '#2E5A44' : '#2D2922';
+        mCtx.font = isSel ? 'bold 11px "JetBrains Mono"' : '600 10px "JetBrains Mono"';
+        mCtx.textAlign = 'left';
+        mCtx.fillText(`v = ${v}`, 10, y + 3.5);
+        mCtx.textAlign = 'right';
+        mCtx.fillText(`${2 * v + 1}/2 hf`, w - 10, y + 3.5);
+      }
+    }
+
+    function drawChart_43_2C() {
+      const { w, h } = prepMiniHiDPI(145);
+      mCtx.clearRect(0, 0, w, h);
+      const midX = w / 2;
+      mCtx.strokeStyle = '#8C816D'; mCtx.lineWidth = 1.2;
+      mCtx.beginPath(); mCtx.moveTo(12, h - 22); mCtx.lineTo(w - 12, h - 22); mCtx.stroke();
+
+      for (let J = 1; J <= 6; J++) {
+        const env = (2 * J + 1) * Math.exp(-0.14 * J * (J + 1));
+        const barH = env * 40;
+        mCtx.strokeStyle = state.params.irActive ? '#B84A39' : '#A6987E';
+        mCtx.lineWidth = 2.6;
+        mCtx.beginPath(); mCtx.moveTo(midX + J * 16, h - 22); mCtx.lineTo(midX + J * 16, h - 22 - barH); mCtx.stroke();
+        mCtx.beginPath(); mCtx.moveTo(midX - J * 16, h - 22); mCtx.lineTo(midX - J * 16, h - 22 - barH); mCtx.stroke();
+      }
+      mCtx.fillStyle = '#2D2922'; mCtx.font = 'bold 10px "JetBrains Mono"';
+      mCtx.textAlign = 'center';
+      mCtx.fillText('Cabang P (ΔJ=-1)', midX - 58, h - 7);
+      mCtx.fillText('Cabang R (ΔJ=+1)', midX + 58, h - 7);
+    }
+
+    function drawChart_43_3D() {
+      const { w, h } = prepMiniHiDPI(135);
+      mCtx.clearRect(0, 0, w, h);
+      const dNm = state.params.braggD;
+      const lamNm = state.params.braggLambda;
+      const thetaCur = state.params.braggTheta;
+
+      mCtx.strokeStyle = '#8C816D'; mCtx.lineWidth = 1.2;
+      mCtx.beginPath();
+      mCtx.moveTo(24, 12);
+      mCtx.lineTo(24, h - 20);
+      mCtx.lineTo(w - 12, h - 20);
+      mCtx.stroke();
+
+      // Kurva intensitas difraksi kristal (N = 6 bidang) terhadap sudut θ (5° - 65°)
+      const Nplanes = 6;
+      mCtx.strokeStyle = '#B84A39';
+      mCtx.lineWidth = 2.1;
+      mCtx.beginPath();
+      for (let px = 24; px <= w - 14; px++) {
+        const deg = 5 + ((px - 24) / (w - 38)) * 60;
+        const rad = (deg * Math.PI) / 180;
+        const phi = ((2 * Math.PI) / lamNm) * (2 * dNm * Math.sin(rad));
+        const sinHalf = Math.sin(phi / 2);
+        const normInt = Math.abs(sinHalf) < 1e-4
+          ? 1.0
+          : Math.pow(Math.sin((Nplanes * phi) / 2) / (Nplanes * sinHalf), 2);
+        const py = (h - 20) - normInt * (h - 36);
+        if (px === 24) mCtx.moveTo(px, py); else mCtx.lineTo(px, py);
+      }
+      mCtx.stroke();
+
+      // Titik posisi sudut θ aktif
+      const radCur = (thetaCur * Math.PI) / 180;
+      const phiCur = ((2 * Math.PI) / lamNm) * (2 * dNm * Math.sin(radCur));
+      const sinHalfCur = Math.sin(phiCur / 2);
+      const intCur = Math.abs(sinHalfCur) < 1e-4
+        ? 1.0
+        : Math.pow(Math.sin((Nplanes * phiCur) / 2) / (Nplanes * sinHalfCur), 2);
+      const dotX = 24 + ((thetaCur - 5) / 60) * (w - 38);
+      const dotY = (h - 20) - intCur * (h - 36);
+
+      mCtx.fillStyle = '#2E5A44';
+      mCtx.beginPath();
+      mCtx.arc(dotX, dotY, 5, 0, Math.PI * 2);
+      mCtx.fill();
+
+      mCtx.fillStyle = '#2D2922';
+      mCtx.font = 'bold 10px "JetBrains Mono"';
+      mCtx.textAlign = 'left';
+      mCtx.fillText('I(θ)', 4, 20);
+      mCtx.textAlign = 'center';
+      mCtx.fillText('Sudut θ (5° → 65°)', w / 2 + 8, h - 5);
+    }
+
+    function drawChart_43_7A() {
+      const { w, h } = prepMiniHiDPI(135);
+      mCtx.clearRect(0, 0, w, h);
+      const midX = w * 0.45, midY = h * 0.72;
+      mCtx.strokeStyle = '#8C816D'; mCtx.lineWidth = 1.2;
+      mCtx.beginPath(); mCtx.moveTo(midX, 10); mCtx.lineTo(midX, h - 10); mCtx.moveTo(12, midY); mCtx.lineTo(w - 12, midY); mCtx.stroke();
+
+      mCtx.strokeStyle = '#B84A39'; mCtx.lineWidth = 2.3;
+      mCtx.beginPath();
+      for (let px = 14; px < w - 14; px++) {
+        const v = ((px - midX) / 115);
+        const curr = v < 0 ? -0.04 : 0.04 * (Math.exp(v * 5.2) - 1);
+        const py = Math.max(12, Math.min(h - 12, midY - curr * 13));
+        if (px === 14) mCtx.moveTo(px, py); else mCtx.lineTo(px, py);
+      }
+      mCtx.stroke();
+
+      const curV = state.params.biasVoltage;
+      const curI = curV < 0 ? -0.04 : 0.04 * (Math.exp(curV * 5.2) - 1);
+      const dotX = midX + curV * 115;
+      const dotY = Math.max(12, Math.min(h - 12, midY - curI * 13));
+      mCtx.fillStyle = '#2E5A44';
+      mCtx.beginPath(); mCtx.arc(dotX, dotY, 5, 0, Math.PI * 2); mCtx.fill();
+
+      mCtx.fillStyle = '#2D2922'; mCtx.font = 'bold 10px "JetBrains Mono"';
+      mCtx.fillText('I (mA)', midX + 6, 18); mCtx.fillText('ΔV (V)', w - 40, midY - 6);
+    }
+
+    // =========================================================================
+    // KONTROL PANEL KIRI DINAMIS & SINKRONISASI WIDGET FOTO + PENJELASAN KANAN
+    // =========================================================================
+    function updatePhotoWidgetVisibility() {
+      const sub = MODULES_DATA[state.moduleIdx].submenus[state.submenuIdx];
+      const photoWidget = document.getElementById('photo-widget');
+      let showPhoto = !!sub.photo;
+
+      // Sembunyikan foto es jika mode Van der Waals dipilih pada 43.1D
+      if (sub.id === '43.1D' && state.params.weakType !== 'hydrogen') showPhoto = false;
+      // Sembunyikan foto intan jika mode Grafit atau C60 dipilih pada 43.3B
+      if (sub.id === '43.3B' && state.params.carbonType !== 'diamond') showPhoto = false;
+      // Sembunyikan foto sel surya jika mode LED dipilih pada 43.7B
+      if (sub.id === '43.7B' && state.params.optoMode !== 'solar') showPhoto = false;
+
+      if (showPhoto) {
+        photoWidget.classList.remove('hidden');
+        document.getElementById('photo-widget-header').textContent = sub.photo.title;
+        const imgEl = document.getElementById('real-object-img');
+        imgEl.onerror = function() {
+          if (this.src !== sub.photo.fallback) {
+            this.src = sub.photo.fallback;
+          }
+        };
+        imgEl.src = sub.photo.url;
+        document.getElementById('real-object-caption').textContent = sub.photo.caption;
+        document.getElementById('real-object-credit').textContent = sub.photo.credit;
+      } else {
+        photoWidget.classList.add('hidden');
+      }
+    }
+
+    function renderControlsForSubmenu(subId) {
+      const box = document.getElementById('dynamic-controls');
+      box.innerHTML = '';
+
+      const addSlider = (label, key, min, max, step, unit, onChangeExtra) => {
+        const val = state.params[key];
+        const wrap = document.createElement('div');
+        wrap.className = 'bg-[#EFE8D6]/80 p-2.5 rounded-lg border border-[#DCD1BC]';
+        wrap.innerHTML = `
+          <div class="flex justify-between items-center mb-1">
+            <label class="font-bold text-[#2D2922]">${label}</label>
+            <span id="val-${key}" class="font-mono-tech font-bold text-[#2E5A44]">${val} ${unit}</span>
+          </div>
+          <input type="range" id="inp-${key}" min="${min}" max="${max}" step="${step}" value="${val}">
+        `;
+        box.appendChild(wrap);
+        const inp = wrap.querySelector('input');
+        inp.addEventListener('input', (e) => {
+          const num = parseFloat(e.target.value);
+          state.params[key] = num;
+          wrap.querySelector(`#val-${key}`).textContent = `${num} ${unit}`;
+          if (onChangeExtra) onChangeExtra(num);
+          updateDynamicProcessAnalysis();
+        });
+      };
+
+      const addSegmentedButtons = (label, key, options, rebuild = true) => {
+        const wrap = document.createElement('div');
+        wrap.className = 'bg-[#EFE8D6]/80 p-2.5 rounded-lg border border-[#DCD1BC]';
+        wrap.innerHTML = `<div class="font-bold text-[#2D2922] mb-1.5">${label}</div><div class="grid grid-cols-${options.length} gap-1.5"></div>`;
+        const grid = wrap.querySelector('div.grid');
+        options.forEach(opt => {
+          const btn = document.createElement('button');
+          const active = state.params[key] === opt.val;
+          btn.className = `px-2 py-1.5 rounded text-[11px] font-bold border transition cursor-pointer ${
+            active
+              ? 'bg-[#2E5A44] text-[#FAF6EC] border-[#1D3B2C]'
+              : 'bg-[#FAF6EC] text-[#2D2922] border-[#C8BC9F] hover:bg-[#E5DEC9]'
+          }`;
+          btn.textContent = opt.label;
+          btn.addEventListener('click', () => {
+            state.params[key] = opt.val;
+            renderControlsForSubmenu(subId);
+            updatePhotoWidgetVisibility();
+            if (rebuild) buildActiveSimulation();
+            else updateDynamicProcessAnalysis();
+          });
+          grid.appendChild(btn);
+        });
+        box.appendChild(wrap);
+      };
+
+      const addActionButton = (label, colorClass, onClick) => {
+        const btn = document.createElement('button');
+        btn.className = `w-full py-2 px-3 rounded-lg font-bold text-xs text-[#FAF6EC] shadow-sm transition cursor-pointer ${colorClass}`;
+        btn.innerHTML = label;
+        btn.addEventListener('click', onClick);
+        box.appendChild(btn);
+      };
+
+      switch (subId) {
+        case '43.1A':
+          addSlider('Jarak Antarinti (r / r₀)', 'rDist', 0.75, 2.30, 0.02, 'r₀');
+          addActionButton('&#127919; Atur ke Titik Kesetimbangan (r = r₀)', 'bg-[#355C7D] hover:bg-[#274661]', () => {
+            state.params.rDist = 1.00;
+            renderControlsForSubmenu(subId);
+            updateDynamicProcessAnalysis();
+          });
+          break;
+        case '43.1B':
+          addSlider('Jarak Ion Na⁺ & Cl⁻ (r)', 'ionDist', 0.14, 1.20, 0.02, 'nm');
+          addActionButton('&#9889; Set Jarak Stabil NaCl (0,24 nm)', 'bg-[#B84A39] hover:bg-[#963A2C]', () => {
+            state.params.ionDist = 0.24;
+            renderControlsForSubmenu(subId);
+            updateDynamicProcessAnalysis();
+          });
+          break;
+        case '43.1C':
+          addSlider('Jarak Inti Hidrogen H-H', 'covDist', 0.45, 2.20, 0.05, 'Å');
+          break;
+        case '43.1D':
+          addSegmentedButtons('Jenis Gaya Antarmolekul', 'weakType', [
+            { val: 'hydrogen', label: 'Ikatan Hidrogen (H₂O)' },
+            { val: 'vdw', label: 'Dipol Van der Waals' }
+          ]);
+          addSlider('Suhu Sistem (T)', 'tempWeak', 100, 350, 5, 'K');
+          break;
+        case '43.2A':
+          addSlider('Bilangan Kuantum Rotasi (J)', 'quantumJ', 0, 5, 1, '');
+          addActionButton('&#128225; Tembak Foton Gelombang Mikro (ΔJ = +1)', 'bg-[#B84A39] hover:bg-[#963A2C]', () => {
+            state.params.quantumJ = Math.min(5, state.params.quantumJ + 1);
+            renderControlsForSubmenu(subId);
+            updateDynamicProcessAnalysis();
+          });
+          break;
+        case '43.2B':
+          addSlider('Bilangan Kuantum Vibrasi (v)', 'quantumV', 0, 5, 1, '');
+          addSlider('Konstanta Pegas Ikatan (k)', 'springK', 800, 3000, 50, 'N/m');
+          addActionButton('&#128293; Serap Foton Inframerah (Δv = +1)', 'bg-[#B84A39] hover:bg-[#963A2C]', () => {
+            state.params.quantumV = Math.min(5, state.params.quantumV + 1);
+            renderControlsForSubmenu(subId);
+            updateDynamicProcessAnalysis();
+          });
+          break;
+        case '43.2C':
+          addSegmentedButtons('Radiasi Inframerah Termal Bumi', 'irActive', [
+            { val: true, label: 'Pancaran IR Aktif' },
+            { val: false, label: 'Tanpa IR' }
+          ]);
+          break;
+        case '43.3A':
+          addSlider('Skala Jarak Kisi Kristal', 'latticeScale', 0.85, 1.35, 0.05, '×');
+          addSegmentedButtons('Sorot 6 Tetangga Terdekat', 'highlightNeighbors', [
+            { val: true, label: 'Sorot Aktif' },
+            { val: false, label: 'Tampilkan Semua' }
+          ], false);
+          break;
+        case '43.3B':
+          addSegmentedButtons('Struktur Alotrop Karbon', 'carbonType', [
+            { val: 'diamond', label: 'Intan (109,5°)' },
+            { val: 'graphite', label: 'Grafit' },
+            { val: 'c60', label: 'C₆₀' }
+          ]);
+          break;
+        case '43.3C':
+          addSlider('Tegangan Geser Mekanis', 'shearStress', -0.8, 0.8, 0.05, '');
+          break;
+        case '43.3D':
+          addSlider('Sudut Datang Sinar-X (θ)', 'braggTheta', 5.0, 65.0, 0.2, '°');
+          addSlider('Jarak Antarbidang Kristal (d)', 'braggD', 0.20, 0.40, 0.01, 'nm');
+          addSlider('Panjang Gelombang Sinar-X (λ)', 'braggLambda', 0.08, 0.22, 0.002, 'nm');
+          addActionButton('&#127919; Set Puncak Interferensi Orde n = 1', 'bg-[#355C7D] hover:bg-[#274661]', () => {
+            const ratio = state.params.braggLambda / (2 * state.params.braggD);
+            if (ratio <= 1) {
+              const deg = (Math.asin(ratio) * 180) / Math.PI;
+              state.params.braggTheta = parseFloat(deg.toFixed(1));
+              renderControlsForSubmenu(subId);
+              updateDynamicProcessAnalysis();
+            }
+          });
+          break;
+        case '43.4A':
+          addSegmentedButtons('Pilih Bahan Logam', 'metalKey', [
+            { val: 'Na', label: 'Na' },
+            { val: 'Cu', label: 'Cu' },
+            { val: 'Ag', label: 'Ag' },
+            { val: 'Au', label: 'Au' }
+          ]);
+          addSlider('Suhu Elektron Logam (T)', 'tempFermi', 0, 3000, 100, 'K');
+          break;
+        case '43.4B':
+          addSlider('Jari-jari Kuantum Fermi (n_F)', 'fermiRadius', 2, 6, 1, '');
+          break;
+        case '43.5A':
+          addSegmentedButtons('Jumlah Atom Pembentuk Kristal (N)', 'atomCountN', [
+            { val: 2, label: '2 Atom' },
+            { val: 6, label: '6 Atom' },
+            { val: 14, label: '14 Atom' },
+            { val: 24, label: 'N → ∞ (Pita)' }
+          ], false);
+          addSlider('Jarak Antaratom r (nm)', 'latticeSpacingR', 0.16, 0.82, 0.01, 'nm');
+          break;
+        case '43.5B':
+          addSegmentedButtons('Klasifikasi Bahan Zat Padat', 'materialClass', [
+            { val: 'metal', label: 'Logam' },
+            { val: 'semiconductor', label: 'Semikonduktor' },
+            { val: 'insulator', label: 'Isolator' }
+          ], false);
+          addSlider('Suhu Termal Bahan (T)', 'tempBand', 0, 600, 25, 'K');
+          addSegmentedButtons('Medan Listrik Eksternal (E)', 'efieldOn', [
+            { val: true, label: 'Medan E Aktif' },
+            { val: false, label: 'E = 0' }
+          ], false);
+          break;
+        case '43.5C':
+          addSegmentedButtons('Jenis Pengotor (Doping Silikon)', 'dopingType', [
+            { val: 'ntype', label: 'Tipe-n (Donor As)' },
+            { val: 'ptype', label: 'Tipe-p (Akseptor In)' }
+          ]);
+          break;
+        case '43.7A':
+          addSlider('Tegangan Bias Eksternal (ΔV)', 'biasVoltage', -1.0, 0.8, 0.05, 'V');
+          addSegmentedButtons('Preset Kondisi Dioda', 'biasVoltage', [
+            { val: -0.7, label: 'Reverse Bias' },
+            { val: 0.0, label: 'Tanpa Bias' },
+            { val: 0.65, label: 'Forward Bias' }
+          ], false);
+          break;
+        case '43.7B':
+          addSegmentedButtons('Mode Piranti Optoelektronik', 'optoMode', [
+            { val: 'led', label: 'LED (Emisi Cahaya)' },
+            { val: 'solar', label: 'Sel Surya (Absorpsi)' }
+          ]);
+          addSlider('Lebar Celah Energi (E_g)', 'bandGapEg', 1.2, 3.0, 0.1, 'eV', () => buildActiveSimulation());
+          break;
+        case '43.7C':
+          addSlider('Tegangan Gerbang Gate (ΔV_SG)', 'gateVoltage', 0.0, 4.0, 0.2, 'V');
+          break;
+        case '43.8A':
+          addSlider('Suhu Superkonduktor (T)', 'superTemp', 20, 130, 2, 'K');
+          addSlider('Medan Magnet Luar (B)', 'magFieldB', 0.1, 1.5, 0.1, 'T');
+          break;
+        case '43.8B':
+          addSegmentedButtons('Keadaan Termal Kisi Kristal', 'cooperTempLow', [
+            { val: true, label: 'T < T_c (Pasangan Cooper)' },
+            { val: false, label: 'T > T_c (Hamburan Normal)' }
+          ]);
+          break;
+      }
+    }
+
+    function updateDynamicProcessAnalysis() {
+      const sub = MODULES_DATA[state.moduleIdx].submenus[state.submenuIdx];
+      const procEl = document.getElementById('dynamic-process-text');
+      const readEl = document.getElementById('live-readout');
+
+      switch (sub.id) {
+        case '43.1A': {
+          const r = state.params.rDist;
+          const uRel = (Math.pow(1 / r, 12) - 2 * Math.pow(1 / r, 6)).toFixed(3);
+          if (Math.abs(r - 1.0) <= 0.03) {
+            procEl.innerHTML = `<strong>Titik Kesetimbangan Stabil (r = r₀):</strong> Gaya tarik dan gaya tolak Pauli tepat seimbang (F = 0). Energi potensial mencapai minimum.`;
+          } else if (r < 1.0) {
+            procEl.innerHTML = `<strong>Kompresi Jarak Dekat (r &lt; r₀):</strong> Kulit elektron bertumpang tindih; Prinsip Larangan Pauli memicu gaya tolak sangat kuat.`;
+          } else {
+            procEl.innerHTML = `<strong>Peregangan Jarak Jauh (r &gt; r₀):</strong> Kemiringan kurva dU/dr &gt; 0 menghasilkan gaya tarik neto menuju r₀.`;
+          }
+          readEl.innerHTML = `<div>Jarak r: <b>${r.toFixed(2)} r₀</b></div><div>Energi U/U₀: <b>${uRel}</b></div>`;
+          break;
+        }
+        case '43.1B': {
+          const r = state.params.ionDist;
+          const u = (1.5 - 1.44 / r + 0.008 / Math.pow(r, 9)).toFixed(2);
+          procEl.innerHTML = r < 0.94
+            ? `<strong>Keadaan Terikat Ionik (Na⁺ + Cl⁻):</strong> Pada jarak ${r.toFixed(2)} nm, gaya tarik Coulomb menurunkan energi total menjadi <strong>${u} eV</strong>.`
+            : `<strong>Melampaui Titik Disosiasi (r &gt; 0,94 nm):</strong> Energi total &gt; 0 eV sehingga molekul terurai menjadi atom netral Na + Cl.`;
+          readEl.innerHTML = `<div>Separasi r: <b>${r.toFixed(2)} nm</b></div><div>Energi Total: <b>${u} eV</b></div>`;
+          break;
+        }
+        case '43.1C': {
+          const d = state.params.covDist;
+          procEl.innerHTML = d < 0.95
+            ? `<strong>Ikatan Kovalen Kuat (d = ${d.toFixed(2)} Å):</strong> Rapat probabilitas |ψ₁ + ψ₂|² terpusat tinggi di antara kedua proton dengan spin antiparalel.`
+            : `<strong>Tumpang Tindih Lemah (d = ${d.toFixed(2)} Å):</strong> Kerapatan elektron bersama di tengah berkurang drastis.`;
+          readEl.innerHTML = `<div>Jarak H-H: <b>${d.toFixed(2)} Å</b></div><div>Spin Elektron: <b>↑↓ (Singlet)</b></div>`;
+          break;
+        }
+        case '43.1D': {
+          const T = state.params.tempWeak;
+          if (state.params.weakType === 'hydrogen') {
+            procEl.innerHTML = T <= 273
+              ? `<strong>Fase Padat Kristal Es (T = ${T} K ≤ 273 K):</strong> Jaringan tetrahedral ikatan hidrogen (0,1 eV) kokoh mempertahankan struktur kristal.`
+              : `<strong>Fase Cair / Meleleh (T = ${T} K &gt; 273 K):</strong> Energi termal memutus sebagian ikatan hidrogen antarmolekul H₂O.`;
+          } else {
+            procEl.innerHTML = `<strong>Interaksi Dipol Van der Waals (T = ${T} K):</strong> Tarikan elektrostatik lemah antar ujung dipol parsial δ⁺ dan δ⁻.`;
+          }
+          readEl.innerHTML = `<div>Suhu T: <b>${T} K (${(T - 273).toFixed(0)} °C)</b></div><div>Energi Termal k_B T: <b>${(8.617e-5 * T).toFixed(4)} eV</b></div>`;
+          break;
+        }
+        case '43.2A': {
+          const J = state.params.quantumJ;
+          const E1 = 0.000476;
+          const EJ = (E1 * J * (J + 1)).toFixed(5);
+          procEl.innerHTML = `<strong>Keadaan Rotasi J = ${J}:</strong> Energi rotasi E_J = ${J * (J + 1)} E₁. Transisi foton mikro berikutnya (J=${J} → J=${J + 1}) membutuhkan frekuensi <strong>${((J + 1) * 1.15).toFixed(2)} × 10¹¹ Hz</strong>.`;
+          readEl.innerHTML = `<div>Bilangan Kuantum: <b>J = ${J}</b></div><div>Energi Rotasi E_J: <b>${EJ} eV</b></div>`;
+          break;
+        }
+        case '43.2B': {
+          const v = state.params.quantumV;
+          const k = state.params.springK;
+          const fHz = (6.42 * Math.sqrt(k / 1850)).toFixed(2);
+          procEl.innerHTML = `<strong>Keadaan Vibrasi v = ${v}:</strong> Energi E_vib = (${v} + 1/2)hf dengan frekuensi osilasi <strong>${fHz} × 10¹³ Hz</strong> (inframerah).`;
+          readEl.innerHTML = `<div>Tingkat Vibrasi: <b>v = ${v}</b></div><div>Frekuensi f: <b>${fHz} × 10¹³ Hz</b></div>`;
+          break;
+        }
+        case '43.2C': {
+          procEl.innerHTML = state.params.irActive
+            ? `<strong>Penyerapan Inframerah Aktif:</strong> Molekul CO₂ menyerap radiasi termal IR Bumi pada transisi Δv = +1, ΔJ = ±1.`
+            : `<strong>Tanpa Eksitasi IR:</strong> Molekul CO₂ berada pada keadaan dasar vibrasi v = 0.`;
+          readEl.innerHTML = `<div>Aturan Seleksi: <b>Δv = +1, ΔJ = ±1</b></div><div>Status IR: <b>${state.params.irActive ? 'Terserap (Aktif)' : 'Nonaktif'}</b></div>`;
+          break;
+        }
+        case '43.3A': {
+          const sc = state.params.latticeScale;
+          procEl.innerHTML = `<strong>Kisi Kubik NaCl (α = 1,7476):</strong> Setiap ion Na⁺ dikelilingi 6 ion Cl⁻ pada jarak r = ${(0.282 * sc).toFixed(3)} nm dan 12 ion Na⁺ pada jarak √2 r.`;
+          readEl.innerHTML = `<div>Konstanta Madelung: <b>α = 1,7476</b></div><div>Energi Kohesif: <b>-7,84 eV/pasang</b></div>`;
+          break;
+        }
+        case '43.3B': {
+          const ct = state.params.carbonType;
+          const desc = {
+            diamond: '<strong>Intan (Tetrahedral 109,5°):</strong> Empat ikatan kovalen simetris per atom (E_kohesif = 7,37 eV) menghasilkan kekerasan tertinggi.',
+            graphite: '<strong>Grafit (Lapisan Heksagonal 120°):</strong> Ikatan kovalen kuat dalam bidang lapisan, namun ikatan antarlapisan lemah sehingga mudah bergeser.',
+            c60: '<strong>Buckminsterfullerene (C₆₀):</strong> 60 atom karbon membentuk sangkar bola geodesik berongga berukuran nanometer.'
+          };
+          procEl.innerHTML = desc[ct];
+          readEl.innerHTML = `<div>Alotrop: <b>${ct.toUpperCase()}</b></div><div>Konfigurasi C: <b>1s² 2s² 2p²</b></div>`;
+          break;
+        }
+        case '43.3C': {
+          const sh = state.params.shearStress;
+          procEl.innerHTML = Math.abs(sh) > 0.1
+            ? `<strong>Deformasi Plastis Logam (Geseran = ${sh.toFixed(2)}):</strong> Lapisan ion positif bergeser mulus di dalam lautan elektron tanpa memutus ikatan logam.`
+            : `<strong>Kesetimbangan Kisi Logam:</strong> Elektron valensi bergerak bebas menyatukan ion-ion positif secara non-direksional.`;
+          readEl.innerHTML = `<div>Tegangan Geser: <b>${sh.toFixed(2)}</b></div><div>Energi Kohesif: <b>1 – 3 eV/atom</b></div>`;
+          break;
+        }
+        case '43.3D': {
+          const th = state.params.braggTheta;
+          const d = state.params.braggD;
+          const lam = state.params.braggLambda;
+          const deltaS = 2 * d * Math.sin((th * Math.PI) / 180);
+          const ratio = deltaS / lam;
+          const nearestN = Math.max(1, Math.round(ratio));
+          const isPeak = Math.abs(ratio - nearestN) < 0.075;
+
+          procEl.innerHTML = isPeak
+            ? `<strong>Interferensi Konstruktif Kuat (Orde n = ${nearestN}):</strong> Beda lintasan Δs = ${deltaS.toFixed(3)} nm tepat memenuhi <strong>2d sin θ ≈ ${nearestN}λ</strong> sehingga puncak difraksi tajam terdeteksi!`
+            : `<strong>Interferensi Destruktif / Lemah:</strong> Beda lintasan Δs = ${deltaS.toFixed(3)} nm (${ratio.toFixed(2)} λ) bukan kelipatan bulat panjang gelombang sehingga berkas saling melemahkan.`;
+          readEl.innerHTML = `<div>Beda Lintasan Δs: <b>${deltaS.toFixed(3)} nm</b></div><div>Rasio Δs / λ: <b>${ratio.toFixed(2)} λ</b></div>`;
+          break;
+        }
+        case '43.4A': {
+          const metal = METALS_TABLE[state.params.metalKey];
+          const T = state.params.tempFermi;
+          procEl.innerHTML = T === 0
+            ? `<strong>Suhu Nol Mutlak (T = 0 K) pada ${metal.name}:</strong> Seluruh keadaan di bawah E_F = ${metal.ef} eV terisi 100% (f = 1), dan seluruh tingkat di atasnya kosong (f = 0).`
+            : `<strong>Eksitasi Termal (T = ${T} K) pada ${metal.name}:</strong> Kurva f(E) melengkung halus di sekitar E_F = ${metal.ef} eV dengan nilai f(E_F) = 0,50.`;
+          readEl.innerHTML = `<div>Logam: <b>${metal.name}</b></div><div>E_F = <b>${metal.ef} eV</b> | n = <b>${metal.n} m⁻³</b></div>`;
+          break;
+        }
+        case '43.4B': {
+          const nF = state.params.fermiRadius;
+          procEl.innerHTML = `<strong>Jari-jari Kuantum n_F = ${nF}:</strong> Keadaan terisi mengisi seperdelapan bola berjari-jari n_F; rapat keadaan g(E) meningkat sebanding dengan √E.`;
+          readEl.innerHTML = `<div>Jari-jari Ruang-n: <b>n_F = ${nF}</b></div><div>Rapat Keadaan: <b>g(E) ∝ E^(1/2)</b></div>`;
+          break;
+        }
+        case '43.5A': {
+          const N = state.params.atomCountN;
+          const r = state.params.latticeSpacingR;
+          procEl.innerHTML = `<strong>Jarak Antaratom r = ${r.toFixed(2)} nm (N = ${N}):</strong> ${r < 0.42 ? 'Tumpang tindih fungsi gelombang membelah tingkat energi menjadi pita kontinu yang dipisahkan celah energi terlarang.' : 'Atom masih terpisah cukup jauh sehingga tingkat energi masih diskrit seperti atom tunggal.'}`;
+          readEl.innerHTML = `<div>Jarak Kisi: <b>r = ${r.toFixed(2)} nm</b></div><div>Jumlah Atom: <b>N = ${N}</b></div>`;
+          break;
+        }
+        case '43.5B': {
+          const mc = state.params.materialClass;
+          const T = state.params.tempBand;
+          if (mc === 'metal') procEl.innerHTML = `<strong>Konduktor Logam:</strong> Elektron konduksi bergerak bebas berlawanan arah medan listrik E.`;
+          else if (mc === 'insulator') procEl.innerHTML = `<strong>Isolator (E_g ≈ 6 eV):</strong> Celah energi terlalu lebar untuk ditembus elektron secara termal pada T = ${T} K.`;
+          else procEl.innerHTML = `<strong>Semikonduktor (E_g = 1,14 eV, T = ${T} K):</strong> Eksitasi termal menciptakan pasangan elektron (-e) di pita konduksi dan hole (+e) di pita valensi.`;
+          readEl.innerHTML = `<div>Bahan: <b>${mc.toUpperCase()}</b></div><div>Suhu: <b>${T} K</b> | Medan E: <b>${state.params.efieldOn ? 'ON' : 'OFF'}</b></div>`;
+          break;
+        }
+        case '43.5C': {
+          const isN = state.params.dopingType === 'ntype';
+          procEl.innerHTML = isN
+            ? `<strong>Doping Tipe-n (Donor Arsenik):</strong> Elektron ekstra menempati tingkat donor E_d (0,05 eV di bawah pita konduksi) sebagai pembawa mayoritas.`
+            : `<strong>Doping Tipe-p (Akseptor Indium):</strong> Kekurangan 1 ikatan kovalen menciptakan lubang (hole) pada tingkat akseptor E_a (0,05 eV di atas pita valensi).`;
+          readEl.innerHTML = `<div>Tipe Doping: <b>${isN ? 'Tipe-n (Elektron)' : 'Tipe-p (Hole)'}</b></div><div>Energi Impurity: <b>≈ 0,05 eV</b></div>`;
+          break;
+        }
+        case '43.7A': {
+          const v = state.params.biasVoltage;
+          const iMa = v < 0 ? '-0,02 mA' : `${(0.02 * (Math.exp(v * 6.5) - 1)).toFixed(2)} mA`;
+          if (v > 0.1) procEl.innerHTML = `<strong>Forward Bias (ΔV = +${v.toFixed(2)} V):</strong> Daerah pengosongan menyempit dan arus mengalir eksponensial (<strong>${iMa}</strong>).`;
+          else if (v < -0.1) procEl.innerHTML = `<strong>Reverse Bias (ΔV = ${v.toFixed(2)} V):</strong> Daerah pengosongan melebar tajam, menghalangi arus mayoritas.`;
+          else procEl.innerHTML = `<strong>Tanpa Bias (ΔV = 0 V):</strong> Penghalang potensial internal menahan difusi lanjut sehingga arus neto nol.`;
+          readEl.innerHTML = `<div>Tegangan ΔV: <b>${v.toFixed(2)} V</b></div><div>Arus Dioda I: <b>${iMa}</b></div>`;
+          break;
+        }
+        case '43.7B': {
+          const eg = state.params.bandGapEg;
+          const lam = Math.round(1240 / eg);
+          procEl.innerHTML = state.params.optoMode === 'led'
+            ? `<strong>Mode Emisi LED (E_g = ${eg.toFixed(1)} eV):</strong> Rekombinasi elektron-hole memancarkan foton dengan panjang gelombang <strong>λ ≈ ${lam} nm</strong>.`
+            : `<strong>Mode Sel Surya Fotovoltaik (E_g = ${eg.toFixed(1)} eV):</strong> Foton dengan λ ≤ ${lam} nm mengeksitasi elektron menghasilkan arus listrik.`;
+          readEl.innerHTML = `<div>Celah Energi E_g: <b>${eg.toFixed(1)} eV</b></div><div>Panjang Gelombang λ: <b>${lam} nm</b></div>`;
+          break;
+        }
+        case '43.7C': {
+          const vg = state.params.gateVoltage;
+          procEl.innerHTML = `<strong>Tegangan Gate ΔV_SG = ${vg.toFixed(1)} V:</strong> Medan listrik menembus isolator SiO₂ memperkecil daerah pengosongan bawah dan menguatkan arus I_SD.`;
+          readEl.innerHTML = `<div>Gate ΔV_SG: <b>${vg.toFixed(1)} V</b></div><div>Penguatan Arus I_SD: <b>${(1 + vg * 2.4).toFixed(1)}×</b></div>`;
+          break;
+        }
+        case '43.8A': {
+          const T = state.params.superTemp;
+          const B = state.params.magFieldB;
+          const isSuper = T < 92 && B < 1.2;
+          procEl.innerHTML = isSuper
+            ? `<strong>Fase Superkonduktor Aktif (T = ${T} K &lt; 92 K, B = ${B} T &lt; 1,2 T):</strong> Efek Meissner mengusir fluks magnetik keluar silinder (B_dalam = 0) sehingga magnet melayang stabil.`
+            : `<strong>Fase Konduktor Normal (T ≥ 92 K atau B ≥ 1,2 T):</strong> Garis fluks magnetik menembus silinder dan levitasi berhenti.`;
+          readEl.innerHTML = `<div>Suhu: <b>${T} K (T_c = 92 K)</b></div><div>Medan: <b>${B} T (B_c = 1,2 T)</b></div>`;
+          break;
+        }
+        case '43.8B': {
+          procEl.innerHTML = state.params.cooperTempLow
+            ? `<strong>Kondensasi Pasangan Cooper (T &lt; T_c):</strong> Distorsi kisi ion positif mengikat dua elektron menjadi pasangan boson tanpa hambatan listrik.`
+            : `<strong>Keadaan Resistif Normal (T &gt; T_c):</strong> Getaran termal ion kisi menghamburkan elektron secara acak.`;
+          readEl.innerHTML = `<div>Keadaan Kuantum: <b>${state.params.cooperTempLow ? 'Pasangan Cooper' : 'Elektron Tunggal'}</b></div><div>Resistivitas ρ: <b>${state.params.cooperTempLow ? '0 Ω·m' : '> 0 Ω·m'}</b></div>`;
+          break;
+        }
+      }
+    }
+
+    // =========================================================================
+    // NAVIGASI TAB MODUL, SUBMENU & PANEL KANAN
+    // =========================================================================
+    function renderNavigationAndContent() {
+      const tabsEl = document.getElementById('module-tabs');
+      const subEl = document.getElementById('submenu-bar');
+      tabsEl.innerHTML = '';
+      subEl.innerHTML = '';
+
+      MODULES_DATA.forEach((mod, idx) => {
+        const active = idx === state.moduleIdx;
+        const btn = document.createElement('button');
+        btn.className = `px-2.5 py-1 rounded-lg text-xs font-bold whitespace-nowrap transition cursor-pointer border ${
+          active
+            ? 'bg-[#2E5A44] text-[#FAF6EC] border-[#1D3B2C] shadow-sm'
+            : 'bg-[#EFE8D6] text-[#3E382E] border-[#D5CBB8] hover:bg-[#E4DAC2]'
+        }`;
+        btn.textContent = mod.title;
+        btn.addEventListener('click', () => {
+          state.moduleIdx = idx;
+          state.submenuIdx = 0;
+          renderNavigationAndContent();
+        });
+        tabsEl.appendChild(btn);
+      });
+
+      const currentMod = MODULES_DATA[state.moduleIdx];
+      currentMod.submenus.forEach((sub, sIdx) => {
+        const active = sIdx === state.submenuIdx;
+        const sBtn = document.createElement('button');
+        sBtn.className = `px-2.5 py-1 rounded-md text-[11px] font-bold whitespace-nowrap transition cursor-pointer ${
+          active
+            ? 'bg-[#B84A39] text-[#FAF6EC] shadow-sm'
+            : 'text-[#4F473B] hover:bg-[#E2D8C0]'
+        }`;
+        sBtn.textContent = sub.name;
+        sBtn.addEventListener('click', () => {
+          state.submenuIdx = sIdx;
+          renderNavigationAndContent();
+        });
+        subEl.appendChild(sBtn);
+      });
+
+      const sub = currentMod.submenus[state.submenuIdx];
+      document.getElementById('control-badge').textContent = currentMod.badge;
+      document.getElementById('concept-tag').textContent = sub.tag;
+      document.getElementById('concept-title').textContent = sub.title;
+      document.getElementById('concept-explanation').innerHTML = sub.explanation;
+      document.getElementById('concept-pitfall').textContent = sub.pitfall;
+      document.getElementById('bottom-formula').textContent = sub.formula;
+      document.getElementById('bottom-reference').textContent = sub.reference;
+
+      const chartBox = document.getElementById('overlay-chart-box');
+      if (sub.hasChart) {
+        chartBox.classList.remove('hidden');
+        document.getElementById('overlay-chart-title').textContent = sub.chartTitle;
+      } else {
+        chartBox.classList.add('hidden');
+      }
+
+      updatePhotoWidgetVisibility();
+      renderControlsForSubmenu(sub.id);
+      buildActiveSimulation();
+    }
+
+    document.getElementById('btn-toggle-photo').addEventListener('click', () => {
+      state.photoMinimized = !state.photoMinimized;
+      const body = document.getElementById('photo-widget-body');
+      const btn = document.getElementById('btn-toggle-photo');
+      if (state.photoMinimized) {
+        body.classList.add('hidden');
+        btn.textContent = 'Maximize';
+      } else {
+        body.classList.remove('hidden');
+        btn.textContent = 'Minimize';
+      }
+    });
+
+    document.getElementById('btn-play-pause').addEventListener('click', () => {
+      state.isPlaying = !state.isPlaying;
+      document.getElementById('play-icon').innerHTML = state.isPlaying ? '&#10074;&#10074;' : '&#9654;';
+      document.getElementById('play-text').textContent = state.isPlaying ? 'Jeda' : 'Putar';
+    });
+
+    document.getElementById('btn-reset').addEventListener('click', () => {
+      state.time = 0;
+      resetCameraView();
+      buildActiveSimulation();
+    });
+
+    // =========================================================================
+    // PROYEKSI LABEL PENAMAAN 3D -> 2D PRESISI DENGAN GARIS PENUNJUK & ANTI-TUMPUK
+    // =========================================================================
+    const labelsContainer = document.getElementById('labels-container');
+    const linesSvg = document.getElementById('label-lines-svg');
+
+    function updateProjectedLabels() {
+      const sub = MODULES_DATA[state.moduleIdx].submenus[state.submenuIdx];
+      if (sub.mode2D) return;
+
+      labelsContainer.innerHTML = '';
+      linesSvg.innerHTML = '';
+
+      const w = container.clientWidth;
+      const h = container.clientHeight;
+      if (w === 0 || h === 0) return;
+
+      const placedRects = [];
+
+      activeLabels.forEach((item) => {
+        if (!item.obj || !item.obj.visible) return;
+        const anchorWorld = new THREE.Vector3();
+        item.obj.getWorldPosition(anchorWorld);
+
+        const labelWorld = anchorWorld.clone().add(item.offset);
+        const pAnchor = anchorWorld.clone().project(camera);
+        const pLabel = labelWorld.clone().project(camera);
+
+        if (pAnchor.z > 1 || pLabel.z > 1) return;
+
+        const ax = (pAnchor.x * 0.5 + 0.5) * w;
+        const ay = (-pAnchor.y * 0.5 + 0.5) * h;
+        let lx = (pLabel.x * 0.5 + 0.5) * w;
+        let ly = (-pLabel.y * 0.5 + 0.5) * h;
+
+        lx = Math.max(85, Math.min(w - 85, lx));
+        ly = Math.max(24, Math.min(h - 26, ly));
+
+        for (let iter = 0; iter < 6; iter++) {
+          let collided = false;
+          for (const r of placedRects) {
+            if (Math.abs(lx - r.x) < 130 && Math.abs(ly - r.y) < 28) {
+              ly += (ly >= r.y ? 28 : -28);
+              ly = Math.max(24, Math.min(h - 26, ly));
+              collided = true;
+            }
+          }
+          if (!collided) break;
+        }
+        placedRects.push({ x: lx, y: ly });
+
+        const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+        line.setAttribute('x1', ax);
+        line.setAttribute('y1', ay);
+        line.setAttribute('x2', lx);
+        line.setAttribute('y2', ly);
+        line.setAttribute('stroke', '#FAF6EC');
+        line.setAttribute('stroke-width', '1.8');
+        line.setAttribute('stroke-dasharray', '4,3');
+        linesSvg.appendChild(line);
+
+        const dot = document.createElement('div');
+        dot.className = 'label-3d-dot';
+        dot.style.left = `${ax}px`;
+        dot.style.top = `${ay}px`;
+        dot.style.backgroundColor = item.color;
+        labelsContainer.appendChild(dot);
+
+        const tag = document.createElement('div');
+        tag.className = 'label-3d';
+        tag.style.left = `${lx}px`;
+        tag.style.top = `${ly}px`;
+        tag.style.borderColor = item.color;
+        tag.style.color = item.color;
+        tag.textContent = item.text;
+        labelsContainer.appendChild(tag);
+      });
+    }
+
+    // =========================================================================
+    // RESIZE & LOOP ANIMASI UTAMA (WINDOW ONLOAD)
+    // =========================================================================
+    function handleResize() {
+      const wrapper = document.getElementById('canvas-wrapper');
+      const w = wrapper.clientWidth;
+      const h = wrapper.clientHeight;
+      if (w > 0 && h > 0) {
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+        renderer.setSize(w, h);
+      }
+    }
+    window.addEventListener('resize', handleResize);
+
+    let lastFrameTime = performance.now();
+    function animateLoop(now) {
+      requestAnimationFrame(animateLoop);
+      const dt = Math.min(0.05, (now - lastFrameTime) / 1000);
+      lastFrameTime = now;
+
+      if (state.isPlaying) {
+        state.time += dt;
+      }
+
+      const sub = MODULES_DATA[state.moduleIdx].submenus[state.submenuIdx];
+      if (sub.mode2D) {
+        if (currentAnimator) currentAnimator(state.time);
+      } else {
+        updateCameraSmooth();
+        if (currentAnimator) currentAnimator(state.time);
+        renderer.render(scene, camera);
+        updateProjectedLabels();
+      }
+    }
+
+    window.onload = function () {
+      handleResize();
+      renderNavigationAndContent();
+      requestAnimationFrame(animateLoop);
+    };
+  </script>
+</body>
+</html>
